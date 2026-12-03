@@ -1,3 +1,4 @@
+#include <stddef.h>
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 Charles Vestal */
 /* SPACE-AMB project: one flash object (OBJ_PROJ). A project of another format, or none, gives the
