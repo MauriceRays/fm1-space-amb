@@ -30,7 +30,7 @@ static const en_param_t PARAMS[P_NPARAMS] = {
     {"Tune", -50, 50, 0},     {"MIDI out", 0, 1, 1},    {"Tempo", 1, 180, 72},   {"Root", 0, 11, 2},
     {"Mode", 0, EN_NMODES - 1, 1}, {"Bell oct", -2, 2, 0}, {"Pad tone", 0, 1, 0},
     {"Bass oct", -1, 1, 0},   {"Attack", 0, 100, 10},   {"Fifth", 0, 100, 35},
-    {"Texture", 0, 100, 0},   {"Glitch", 0, 100, 45},
+    {"Texture", 0, 100, 0},   {"Signal", 0, 100, 45},
     {"Cutoff", 0, 100, 45},   {"Reso", 0, 100, 30},     {"Drive", 0, 100, 30},    {"Sweep", 0, 100, 50},
     {"Reverb", 0, 100, 65},   {"Rev size", 0, 100, 80}, {"Damp", 0, 100, 50},     {"Predelay", 0, 100, 40},
 };
@@ -585,8 +585,10 @@ static inline float blep_saw(float t, float dt)
 /* a small analogue mono synth, after the Moog Minitaur: a saw, a pulse a few cents above it and a sine sub-octave, through
  * a four-pole ladder filter (a tanh at its input, resonance fed back from the last pole) that a decaying envelope opens
  * and a slow random drift moves, then a soft clip. The VCA has an attack (the Attack knob: a few ms to several seconds, the
- * filter opening with it) and a medium release. It plays a note at a time: the chord's root, or its fifth or octave. A
- * glide to the next root is a fixed time, linear in pitch, so a slide always lands. */
+ * filter opening with it) and a medium release. It plays a note at a time: the chord's root, or its fifth or octave. As on
+ * an analogue mono synth with its glide at zero, a new note is a step in pitch (a few ms of slew only, to keep it clean),
+ * and the filter's envelope fires again, so the change is a soft re-pluck rather than a slide. With a slow Attack (over
+ * 20 ms) the old note instead dips away in ~40 ms and the new one swells in from nothing, as the knob says. */
 static struct {
     float ph1, ph2, phs;                        /* saw, pulse and sub phases */
     float note, target, step;                   /* the pitch (MIDI), where it is going, the glide's step per control tick */
@@ -595,13 +597,16 @@ static struct {
     float y[4];                                 /* the ladder's poles */
     float rhp;                                  /* the send to the plate's high-pass */
     int32_t pend_left;                          /* samples to a deferred note (the pad's old notes must leave first) */
+    int32_t nx_left;                            /* samples to a note that follows a quick fade-out (slow Attack); nx_note: its pitch */
+    float nx_note;
+    uint8_t duck;                               /* the old note is being faded out quickly */
     int16_t pend_pc;                            /* its pitch class, -1 none */
     uint8_t pend_legato, gate, frise;           /* frise: the filter's envelope is still rising (a slow attack) */
     uint8_t midi_note, rest;                    /* rest: sitting this chord out */
     uint8_t bars;                               /* bars since the last note began */
     int8_t pc;                                  /* the pitch class it is on (-1: none yet) */
 } bass;
-#define BASS_GLIDE_TICKS 276.0f                /* the glide to a new root: 0.1 s, in control ticks (16 samples) */
+#define BASS_GLIDE_TICKS 12.0f                 /* the slew to a new note: ~4 ms, in control ticks (16 samples): a step, with no click */
 static float bass_vol, bass_tau = 0.006f;      /* bass_tau: the attack's time constant, seconds (Attack) */
 static float bcut = 0.45f, bres = 0.3f, bdrive = 0.3f, bsweep = 0.5f;   /* the filter page, 0..1 */
 
@@ -632,28 +637,35 @@ static uint32_t drum_pat[EN_NDRUM];
 static float pulse_vol, glit;                   /* glit: Glitch, 0..1 */
 static float step_len, pulse_left;               /* a sixteenth, in samples; to the next MIDI clock pulse */
 static uint32_t noise = 22222u;
-static const uint8_t DRUM_KMAX[EN_NDRUM] = {5, 6, 3};
-static const uint8_t DRUM_GM[EN_NDRUM] = {36, 41, 37};          /* kick, low tom (the sub-pulse), side stick (the glitch) */
+static const uint8_t DRUM_KMAX[EN_NDRUM] = {5, 6, 2};
+static const uint8_t DRUM_GM[EN_NDRUM] = {36, 41, 37};          /* kick, low tom (the hollow resonance), side stick (the transmission) */
 
-/* the glitch voice, an interstellar transmission: short, irregular bursts (a run of them now and then) of crushed noise, a
- * crushed square or a metallic ring, sample-rate reduced and quantised, then band-passed (a radio tuned between stations)
- * and low-passed (nothing bright). Very little of it dry: it lives in the echo and the plate. */
-static struct {
-    uint8_t on, tone;                           /* tone: 0 noise, 1 square, 2 metallic (two squares multiplied) */
-    float ph, ph2, inc, amp, amp0, adec, held, q, lp1, lp2, pl, pr, bl, bb, bf, bq;
-    int32_t hold_n, hold_c, len, blen, gap, gap_c, bursts;
-} gx;
-
-/* the sonar: a ping (a soft sine on a chord tone, its octave faint above, ringing for a couple of seconds) or a few frozen
- * metallic particles (inharmonic partials, high and short, like ice shards ticking). Three voices, a little low-passed. */
-#define NSON 3
+/* The Signal page's voices (this was the Glitch). Nothing here is struck: every sound swells in over tens or hundreds of
+ * milliseconds and dissolves over seconds, and nearly all of what you hear of it is the echo and the plate.
+ *  - a transmission: two-operator FM (a carrier on a chord tone, a modulator at an inharmonic ratio) whose index swells and
+ *    falls over the voice's life, so its spectrum moves; its pitch wanders (two slow drifts and a slide, like a signal
+ *    through moving space) and its level flutters a little, like a carrier through a turbulent medium. Now and then a
+ *    shimmer: the same, higher, softer and more inharmonic, a swell of glassy overtones. Low-passed, always dark.
+ *  - a hollow resonance: the body of something enormous, struck very far away: a few modes (a hollow set of ratios, low),
+ *    a soft rounded attack and a breath of noise; or, one time in four, a deep sub-bass pulse falling a little as it goes. */
+#define NSG 3
 typedef struct {
     uint8_t on;
-    float ph[3], inc[3], a[3], dk[3], pl, pr, lp[2];
+    float cph, mph, inc, ratio;                 /* the carrier's and modulator's phases (turns), the carrier's step, their ratio */
+    float amp, dk, att, atk_k, vel;             /* the level (decaying), its decay per sample, the attack's progress and step */
+    float idxp, t, len;                         /* the index's peak, the age and the length of the voice in samples */
+    float d1, d1r, d1p, d2, d2r, d2p, slide;    /* the drifts: depth (cents), rate (turns a sample) and phase; the slide (cents a sample) */
+    float amd, amr, amp_ph;                     /* the flutter: depth, rate, phase */
+    float lpc, pl, pr, lp[4];                   /* the low-pass, the pan, and its two stages per side */
+} sig_t;
+static sig_t sg[NSG];
+#define NHL 2
+typedef struct {
+    uint8_t on, sub;
+    float ph[4], inc[4], a[4], dk[4], att, atk_k, vel, bend, btgt, bk, br, brk, pl, pr, lp[2], nb1, nb2;
     int np;
-} son_t;
-static son_t son[NSON];
-static int son_next;
+} hol_t;
+static hol_t hl[NHL];
 
 static float mlp[2];                            /* the master's tilt: a one-pole low-pass at ~5 kHz */
 
@@ -661,10 +673,10 @@ static float mlp[2];                            /* the master's tilt: a one-pole
  * (a tape that is failing), which the plate then rings. Glitch sets how often */
 static struct {
     int32_t left, idle;                         /* samples left in a tear, to the next one */
-    uint8_t kind;                               /* 1 crush, 2 dropout, 3 hold */
+    uint8_t kind;                               /* 1 darken, 2 dropout, 3 swell */
     int32_t hold_n, hold_c;
-    float held[4], q, gain, lp[4];
-} eg = {0, 44100 * 14, 0, 1, 0, {0, 0, 0, 0}, 64.0f, 1.0f, {0, 0, 0, 0}};
+    float held[4], q, gain, lp[4], dkl;
+} eg = {0, 44100 * 14, 0, 1, 0, {0, 0, 0, 0}, 64.0f, 1.0f, {0, 0, 0, 0}, 0.0f};
 
 /* ------------------------------------------------------------------ space --- */
 static float echo_gain, rev_send, echo_fb = 0.6f;     /* Echo volume (the wet output), the plate's send, Intensity as a gain */
@@ -707,7 +719,7 @@ static void pad_retarget(void)                  /* the chord's tones to the four
  * up with Bass oct. */
 static int bass_pitch(int pc) { return 36 + ((pc % 12) + 12) % 12 + 12 * par[P_BASSOCT]; }
 
-static void bass_glide_to(float n)               /* a fixed time, linear in pitch: it lands, and then it is in tune */
+static void bass_glide_to(float n)               /* a few ms, linear in pitch: it lands, and then it is in tune */
 {
     float d = n - bass.note;
     int32_t k = (int32_t)(BASS_GLIDE_TICKS + 0.5f);
@@ -728,14 +740,20 @@ static void bass_off(void)                      /* the gate closes: the note's r
     bass.gate = 0;
 }
 
-/* a note now. Legato (and a note already sounding): glide to it, the envelopes left running but for a nudge of the
- * filter; else the gate opens afresh, the filter's envelope with it */
+/* a note now. Legato (and a note already sounding): step to it, the VCA left running, the filter's envelope fired again
+ * (a re-pluck); else the gate opens afresh, the filter's envelope with it */
 static void bass_start(float n, int legato)
 {
     uint32_t m = (uint32_t)(n + 0.5f);
-    if (bass.gate && legato) {
+    if (bass.gate && legato && bass_tau > 0.02f) {   /* a slow Attack: the old note dips away in ~40 ms and the new one fades in */
+        bass.nx_note = n;
+        bass.nx_left = (int32_t)(0.045f * EN_SR);
+        bass.gate = 0;
+        bass.duck = 1;
+    } else if (bass.gate && legato) {           /* a quick Attack: a step in pitch, the filter plucked again */
         bass_glide_to(n);
-        bass.fenv = fm_maxf(bass.fenv, 0.4f);
+        bass.fenv = 1.0f;
+        bass.frise = 0;
     } else {
         bass.note = bass.target = n;
         bass.glide_left = 0;
@@ -754,7 +772,7 @@ static void bass_start(float n, int legato)
 
 enum { BM_SET, BM_CHORD, BM_LEAN };
 /* BM_SET: the key changed (a piece, the root, the scale, Bass oct): now. BM_CHORD: a new chord: the bass keeps its note
- * until the pad's old notes have left (about a second), then glides to the new root, or the gate closes if it sits this
+ * until the pad's old notes have left (about a second), then steps to the new root, or the gate closes if it sits this
  * chord out. BM_LEAN: the fifth, now, on the way. */
 static void bass_to(int pc, int mode)
 {
@@ -821,13 +839,13 @@ static void chord_change(void)                  /* to another degree: the near, 
     drift_reset();
 }
 
-/* once a bar: the bass may play on, in the chord it is in: the root again (a fresh pluck, or a glide back to it), the
+/* once a bar: the bass may play on, in the chord it is in: the root again (a fresh pluck, or a step back to it), the
  * fifth (Fifth) or the octave above. Never within two bars of its last note: these are long notes. Evolve makes it
  * likelier */
 static void bass_bar(void)
 {
     int root = chord_pcs[0];
-    if (bass.rest || !bass.gate || bass.pend_pc >= 0 || chord_nt < 3)
+    if (bass.rest || !bass.gate || bass.pend_pc >= 0 || change_pending || chord_nt < 3)   /* (not as the chord is about to move: a second note) */
         return;
     if (bass.bars < 255)
         bass.bars++;
@@ -995,10 +1013,19 @@ static void drum_publish(int d)
     en_drum_pat[d] = drum_pat[d];
 }
 
-static void drum_home(int d)                    /* a pattern's home: the kick follows Hits, the other two follow Glitch */
+/* The Signal knob is two knobs in one. From 0 to 50 it brings in the signals (the transmissions, shimmers, hollow resonances and sub
+ * pulses), 0 to full; from 50 to 100 it swaps them for the sub-pulses of v0.1.9 (the muffled pulse wave on a chord tone), 0 to full. */
+static int sig_zone_b(void) { return par[P_GLITCH] > 50; }
+static int sig_amt(void)                        /* how much of the zone's voices, 0..100 */
 {
-    int amt = d == 0 ? par[P_HITS] : par[P_GLITCH];
-    drum_kb[d] = drum_k[d] = (amt * DRUM_KMAX[d] + 50) / 100;
+    return sig_zone_b() ? (par[P_GLITCH] - 50) * 2 : par[P_GLITCH] * 2;
+}
+
+static void drum_home(int d)                    /* a pattern's home: the kick follows Hits, the other two follow Signal */
+{
+    int amt = d == 0 ? par[P_HITS] : (d == 2 && sig_zone_b() ? 0 : sig_amt());
+    int kmax = d == 1 && !sig_zone_b() ? 3 : DRUM_KMAX[d];     /* the hollow resonances are sparser than the sub-pulses */
+    drum_kb[d] = drum_k[d] = (amt * kmax + 50) / 100;
     drum_rot[d] = DRUM_ROT[d];
     drum_publish(d);
 }
@@ -1025,74 +1052,115 @@ static void drums_evolve(void)                  /* a bar: a pattern turns, or ga
     drum_publish(d);
 }
 
-static void glitch_burst(void)                  /* one burst of the transmission: its source, its length, its pitch */
+static void sig_fire(float vel)                  /* a transmission, or now and then a shimmer */
 {
-    if (gx.tone) {                              /* a buzz or a ring on a chord tone, a little flat as it dies */
-        int n = 36 + chord_pcs[irand(chord_nt)] + 12 * irand(3);
-        gx.inc = mtof((float)n) * (1.0f / EN_SR);
-        gx.blen = 1800 + irand(4200);           /* 40 to 135 ms */
-    } else {
-        gx.blen = 40 + irand(700);              /* a blip: 1 to 17 ms */
-    }
-    gx.len = gx.blen;
-    gx.adec = fm_expf(-5.0f / (float)gx.blen);
-    gx.ph = gx.ph2 = 0.0f;
-}
-
-static void glitch_fire(float vel)
-{
-    int k = irand(100);
-    float pan = (frand() * 2.0f - 1.0f) * 0.8f, fc = 300.0f * fm_exp2f(3.0f * frand());     /* tuned between 300 Hz and 2.4 kHz */
-    gx.on = 1;
-    gx.amp0 = gx.amp = vel;
-    gx.pl = fm_cosf((pan + 1.0f) * (FM_PI / 4.0f));
-    gx.pr = fm_sinf((pan + 1.0f) * (FM_PI / 4.0f));
-    gx.hold_n = 1 + irand(2 + (int)(9.0f * glit));            /* the sample rate, down by 1 to 11 times */
-    gx.hold_c = 0;
-    gx.q = fm_exp2f(6.0f - 3.0f * glit * frand());           /* 64 levels, crushed to 8 */
-    gx.bf = 6.2832f * fc * (1.0f / EN_SR);
-    gx.bq = 0.3f + 0.4f * frand();                           /* narrow: Q of 1.4 to 3.3 */
-    gx.tone = k < 40 ? 0u : (k < 65 ? 2u : 1u);
-    gx.bursts = k >= 70 ? 2 + irand(5) : 0;     /* 30%: a stutter, 3 to 7 bursts in all */
-    gx.gap = 500 + irand(3500);                 /* 11 to 90 ms apart: irregular */
-    gx.gap_c = 0;
-    glitch_burst();
-}
-
-static void sonar_fire(float vel)
-{
-    static const float PR[3] = {1.0f, 2.756f, 5.404f};          /* a struck bar's partials: metal, not a string */
-    son_t *v = &son[son_next];
+    static const float MR[6] = {1.0f, 1.414f, 2.0f, 2.756f, 3.5f, 5.19f};
+    sig_t *v = 0;
     int i, n;
-    float pan = (frand() * 2.0f - 1.0f) * 0.7f, f, t60;
-    son_next = (son_next + 1) % NSON;
+    float pan = (frand() * 2.0f - 1.0f) * 0.75f, tl, atk;
+    for (i = 0; i < NSG; i++)
+        if (!sg[i].on) {
+            v = &sg[i];
+            break;
+        }
+    if (!v)
+        return;                                 /* all three still ring: let them, rather than cut one off */
     v->on = 1;
+    v->vel = vel;
     v->pl = fm_cosf((pan + 1.0f) * (FM_PI / 4.0f));
     v->pr = fm_sinf((pan + 1.0f) * (FM_PI / 4.0f));
-    if (frand() < 0.55f) {                      /* a ping */
-        n = 60 + chord_pcs[irand(chord_nt)] + 12 * irand(2);
-        f = mtof((float)n);
-        t60 = 1.6f + 0.8f * frand();
+    v->cph = frand();
+    v->mph = frand();
+    v->att = 0.0f;
+    v->t = 0.0f;
+    v->amp_ph = frand();
+    v->d1 = 6.0f + 12.0f * frand();
+    v->d1r = (0.05f + 0.25f * frand()) * (1.0f / EN_SR);
+    v->d1p = frand();
+    v->d2 = 2.0f + 3.0f * frand();
+    v->d2r = (0.3f + 0.6f * frand()) * (1.0f / EN_SR);
+    v->d2p = frand();
+    v->lp[0] = v->lp[1] = v->lp[2] = v->lp[3] = 0.0f;
+    if (frand() < 0.7f) {                       /* a transmission: low, FM, a slow bloom */
+        n = 48 + chord_pcs[irand(chord_nt)] + 12 * irand(2);
+        atk = 0.08f + 0.22f * frand();
+        tl = 2.5f + 3.0f * frand();
+        v->idxp = 1.0f + 1.6f * frand();
+        v->ratio = MR[irand(6)];
+        v->amd = 0.1f + 0.2f * frand();
+        v->amr = (1.5f + 4.5f * frand()) * (1.0f / EN_SR);
+        v->lpc = 0.2f;
+    } else {                                    /* a shimmer: higher, softer, glassier, more slowly in */
+        n = 64 + chord_pcs[irand(chord_nt)] + 12 * irand(2);
+        atk = 0.35f + 0.5f * frand();
+        tl = 2.0f + 2.5f * frand();
+        v->idxp = 0.5f + 0.7f * frand();
+        v->ratio = frand() < 0.5f ? 2.756f : 3.5f;
+        v->amd = 0.2f + 0.15f * frand();
+        v->amr = (4.0f + 3.0f * frand()) * (1.0f / EN_SR);
+        v->lpc = 0.3f;
+    }
+    v->inc = mtof((float)n) * (1.0f / EN_SR);
+    v->atk_k = 1.0f / (atk * EN_SR);
+    v->dk = fm_expf(-6.9f / (tl * EN_SR));
+    v->amp = 1.0f;
+    v->len = tl * 1.4f * EN_SR;
+    v->slide = (frand() * 2.0f - 1.0f) * 35.0f / (tl * EN_SR);          /* up to 35 cents, either way, over its life */
+}
+
+static void hol_fire(float vel)                  /* a hollow resonance, or one time in four a deep sub pulse */
+{
+    static const float HR[4] = {1.0f, 1.504f, 2.51f, 3.77f}, HA[4] = {1.0f, 0.6f, 0.35f, 0.2f}, HT[4] = {1.8f, 1.3f, 0.9f, 0.6f};
+    hol_t *v = 0;
+    int i, n;
+    float pan = (frand() * 2.0f - 1.0f) * 0.6f, f, atk, sc;
+    for (i = 0; i < NHL; i++)
+        if (!hl[i].on) {
+            v = &hl[i];
+            break;
+        }
+    if (!v)
+        return;
+    v->on = 1;
+    v->vel = vel;
+    v->att = 0.0f;
+    v->bend = 1.0f;
+    v->pl = fm_cosf((pan + 1.0f) * (FM_PI / 4.0f));
+    v->pr = fm_sinf((pan + 1.0f) * (FM_PI / 4.0f));
+    v->lp[0] = v->lp[1] = v->nb1 = v->nb2 = 0.0f;
+    v->sub = (uint8_t)(frand() < 0.25f);
+    if (v->sub) {                               /* the sub pulse: a sine, and a faint octave so that small speakers hear it */
+        f = mtof((float)(31 + chord_pcs[0]));
         v->np = 2;
+        v->ph[0] = v->ph[1] = 0.0f;
         v->inc[0] = f * (1.0f / EN_SR);
         v->inc[1] = 2.0f * f * (1.0f / EN_SR);
-        v->a[0] = 0.5f * vel;
-        v->a[1] = 0.07f * vel;
-        v->dk[0] = fm_expf(-6.9f / (t60 * EN_SR));
-        v->dk[1] = fm_expf(-6.9f / (0.5f * t60 * EN_SR));
-        v->ph[0] = v->ph[1] = 0.0f;
-    } else {                                    /* frozen particles */
-        n = 72 + chord_pcs[irand(chord_nt)] + 12 * irand(2);
+        v->a[0] = 1.0f;
+        v->a[1] = 0.25f;
+        sc = 1.2f + 0.6f * frand();
+        v->dk[0] = fm_expf(-6.9f / (sc * EN_SR));
+        v->dk[1] = fm_expf(-6.9f / (0.6f * sc * EN_SR));
+        atk = 0.05f;
+        v->btgt = 0.94f;
+        v->br = 0.0f;
+    } else {
+        n = 36 + chord_pcs[irand(chord_nt)] + 12 * irand(2);
         f = mtof((float)n);
-        t60 = 0.25f + 0.35f * frand();
-        v->np = 3;
-        for (i = 0; i < 3; i++) {
-            v->inc[i] = f * PR[i] * (1.0f / EN_SR);
-            v->a[i] = (i == 0 ? 0.32f : (i == 1 ? 0.2f : 0.1f)) * vel;
-            v->dk[i] = fm_expf(-6.9f / (t60 * (1.0f - 0.25f * (float)i) * EN_SR));
+        sc = 0.8f + 0.6f * frand();
+        v->np = 4;
+        for (i = 0; i < 4; i++) {
             v->ph[i] = 0.0f;
+            v->inc[i] = f * HR[i] * (1.0f / EN_SR);
+            v->a[i] = HA[i] * 0.8f;
+            v->dk[i] = fm_expf(-6.9f / (HT[i] * sc * EN_SR));
         }
+        atk = 0.025f + 0.02f * frand();
+        v->btgt = 0.985f;
+        v->br = 0.35f;                          /* the breath of noise */
     }
+    v->atk_k = 1.0f / (atk * EN_SR);
+    v->bk = 0.0004f;
+    v->brk = fm_expf(-6.9f / (0.09f * EN_SR));
 }
 
 static void drum_fire(int d, float vel)
@@ -1110,15 +1178,32 @@ static void drum_fire(int d, float vel)
         v->adec = fm_expf(-6.9f / (0.7f * EN_SR));
         break;
     }
-    case 1:                                     /* the sonar has a voice of its own (son) */
-        v->on = 0;
-        v->note = DRUM_GM[1];
-        sonar_fire(vel);
+    case 1:
+        if (sig_zone_b()) {                     /* 50..100: the sub-pulse of v0.1.9: a muffled pulse wave on a chord tone, its filter closing as it dies */
+            int k = irand(100), n = 48 + chord_pcs[0];
+            float pp;
+            if (k >= 55 && chord_nt >= 3)
+                n = k < 82 ? 48 + chord_pcs[2] : 60 + chord_pcs[0];     /* the fifth, now and then the octave */
+            v->note = (uint8_t)n;
+            v->inc = mtof((float)n) * (1.0f / EN_SR);
+            v->ph = 0.0f;
+            v->pw = 0.3f + 0.2f * frand();
+            v->idx = 1.0f;                      /* the filter's envelope */
+            v->adec = fm_expf(-6.9f / ((0.3f + 0.35f * frand()) * EN_SR));
+            v->fdec = fm_expf(-6.9f / (0.22f * EN_SR));
+            pp = (frand() * 2.0f - 1.0f) * 0.5f;
+            v->pl = fm_cosf((pp + 1.0f) * (FM_PI / 4.0f));
+            v->pr = fm_sinf((pp + 1.0f) * (FM_PI / 4.0f));
+        } else {                                /* 0..50: the hollow resonances have a voice of their own (hl) */
+            v->on = 0;
+            v->note = DRUM_GM[1];
+            hol_fire(vel);
+        }
         break;
-    default:                                    /* the glitch has a voice of its own (gx) */
+    default:                                    /* so have the transmissions (sg) */
         v->on = 0;
         v->note = DRUM_GM[2];
-        glitch_fire(vel);
+        sig_fire(vel);
         break;
     }
     en_drum_glow[d] = 1.0f;
@@ -1129,7 +1214,7 @@ static void drum_fire(int d, float vel)
 static void drum_hit(int d, float vel)
 {
     int32_t w = 0;
-    if (d == 2 && frand() < 0.4f)               /* the glitch is late, off the grid, 40% of the time */
+    if ((d == 2 || (d == 1 && !sig_zone_b())) && frand() < 0.5f)     /* the signals are late, off the grid, half the time: floating */
         w = 1 + (int32_t)(frand() * 0.7f * step_len);
     if (w > 0) {
         drum[d].wait = w;
@@ -1198,15 +1283,17 @@ static struct {
     uint8_t on;
     float t, dur, f0, rph, p1, p2, lp1, lp2, v, env, fr, f, a, lpc;
 } br;
-#define GONGP 12
+#define GONGP 8
+#define GONG_TWINS 4                             /* the lowest this many partials have a detuned twin (the shimmer) */
 /* the cosmic gong: a colossal, inharmonic bar of metal, very low (the root at 50 to 90 Hz), its partials crowded where they beat
- * against each other (2.76 and 3.0, say), each doubled by a slightly detuned twin so that all of it shimmers; the upper ones bloom in
- * over seconds, as if something were waking, and the whole of it sinks a little flat as it rings for the better part of a minute, with two slow
- * waves swelling through it in turn and a sub rumble underneath. */
-static const float GONG_R[GONGP] = {1.0f, 2.0f, 2.76f, 3.0f, 4.07f, 5.43f, 6.8f, 8.2f, 10.9f, 13.5f, 17.1f, 21.4f};
-static const float GONG_A[GONGP] = {0.6f, 0.7f, 0.8f, 0.8f, 0.85f, 0.8f, 0.75f, 0.65f, 0.55f, 0.45f, 0.35f, 0.25f};
-static const float GONG_T60[GONGP] = {40.0f, 36.0f, 28.0f, 25.0f, 20.0f, 16.0f, 12.0f, 9.0f, 7.0f, 5.5f, 4.0f, 3.0f};      /* to -60 dB, s */
-static const float GONG_BLOOM[GONGP] = {0.05f, 0.15f, 0.4f, 0.8f, 1.2f, 1.8f, 2.5f, 3.2f, 4.0f, 5.0f, 6.0f, 7.0f};   /* to 63%, s */
+ * against each other (2.76 and 3.0, say). It is never struck: there is no mallet and no edge. Every partial swells in, the
+ * low ones over a second or so, the high ones over several, as if something were waking, and the whole of it sinks a little
+ * flat as it rings for the better part of a minute, with two slow waves swelling through it in turn and a sub rumble
+ * underneath. */
+static const float GONG_R[GONGP] = {1.0f, 2.0f, 2.76f, 3.0f, 4.07f, 5.43f, 6.8f, 8.2f};
+static const float GONG_A[GONGP] = {0.5f, 0.9f, 0.9f, 0.8f, 0.7f, 0.5f, 0.35f, 0.22f};
+static const float GONG_T60[GONGP] = {40.0f, 36.0f, 28.0f, 25.0f, 20.0f, 16.0f, 12.0f, 9.0f};      /* to -60 dB, s */
+static const float GONG_BLOOM[GONGP] = {0.5f, 0.6f, 0.9f, 1.2f, 1.8f, 2.6f, 3.5f, 4.5f};           /* to 63%, s */
 static struct {
     uint8_t on;
     float ph[GONGP], ph2[GONGP], inc[GONGP], inc2[GONGP], rise[GONGP], rk[GONGP], dec[GONGP], dk[GONGP], strike, mal;
@@ -1301,7 +1388,7 @@ static void gong_start(void)                     /* the cosmic gong, on the chor
     int i;
     float f = mtof((float)(31 + chord_pcs[0]));
     gong.on = 1;
-    gong.strike = 1.0f;
+    gong.strike = 0.0f;
     gong.left = (int32_t)(40.0f * EN_SR);
     gong.bend = 1.0f;
     gong.bk = 1.0f - 1.1e-8f;                    /* about 20 cents flat after 25 s */
@@ -1347,7 +1434,7 @@ static void gong_timer(uint32_t n)               /* a chunk: from 90% of Texture
     if (tex_gw <= 0.0f || !en_playing || gong.on)
         return;
     if (gong_wait <= 0) {
-        gong_wait = (int32_t)((2.0f + 5.0f * frand()) * EN_SR);
+        gong_wait = (int32_t)((1.0f + 2.0f * frand()) * EN_SR);
         return;
     }
     gong_wait -= (int32_t)n;
@@ -1376,13 +1463,13 @@ static void tick(void)
     }
     for (d = 0; d < EN_NDRUM; d++) {
         if (drum_pat[d] >> drum_pos[d] & 1u && !pulse_rest &&
-            (d == 0 || (glit > 0.0f && (d == 1 || frand() < 0.3f + 0.6f * glit))))
+            (d == 0 || (glit > 0.0f && frand() < (d == 1 ? (sig_zone_b() ? 1.0f : 0.3f + 0.3f * sig_amt() * 0.01f) : 0.1f + 0.25f * sig_amt() * 0.01f))))
             drum_hit(d, ((drum_pos[d] == 0 ? 0.95f : 0.6f) + 0.25f * frand()) * pa);
         en_drum_pos[d] = drum_pos[d];
         if (++drum_pos[d] >= EN_DRUM_N[d])
             drum_pos[d] = 0;
     }
-    if (glit > 0.0f && !pulse_rest && frand() < glit * 0.03f * (1.0f + evolve))
+    if (glit > 0.0f && !pulse_rest && !sig_zone_b() && frand() < glit * 0.024f * (1.0f + evolve))
         drum_hit(2, (0.5f + 0.5f * frand()) * pa);           /* a stray glitch, between the patterns' */
     if ((sixteenth & 3u) == 0u) {               /* the loops step in quarter notes */
         for (l = 0; l < EN_NLOOP; l++) {
@@ -1773,7 +1860,7 @@ static void apply(int p, int v)
     case P_BDRIVE: bdrive = (float)v * 0.01f; break;
     case P_BSWEEP: bsweep = (float)v * 0.01f; break;
     case P_TEXTURE: tex = (float)v * 0.01f; tex_weights(); break;
-    case P_GLITCH: glit = (float)v * 0.01f; drum_home(1); drum_home(2); break;     /* the sonar and the transmissions */
+    case P_GLITCH: glit = (float)v * 0.01f; drum_home(1); drum_home(2); break;     /* the sub-pulses and the transmissions */
     case P_DRIFT:
         if (drift_total > 0.0f) {                /* keep the progress, at the new pace */
             float frac = drift_left / drift_total;
@@ -1872,15 +1959,19 @@ static void quiet(void)
         bell[i].on = 0;
     for (i = 0; i < EN_NDRUM; i++)
         drum[i].on = 0, drum[i].wait = 0;
-    gx.on = 0;
-    for (i = 0; i < NSON; i++)
-        son[i].on = 0;
+    for (i = 0; i < NSG; i++)
+        sg[i].on = 0;
+    for (i = 0; i < NHL; i++)
+        hl[i].on = 0;
     eg.left = 0;
     eg.gain = 1.0f;
+    eg.dkl = 0.0f;
     for (i = 0; i < EN_NPAD; i++)
         pad[i].amp = 0.0f;
     bass.amp = 0.0f;
     bass.gate = 0;
+    bass.nx_left = 0;
+    bass.duck = 0;
     bass.pend_pc = -1;
     for (i = 0; i < 4; i++)
         bass.y[i] = 0.0f;
@@ -1933,6 +2024,8 @@ void en_init(void)
     bass.amp = bass.fenv = 0.0f;
     bass.gate = bass.rest = bass.bars = 0;
     bass.glide_left = 0;
+    bass.nx_left = 0;
+    bass.duck = 0;
     bass.frise = 0;
     bass.pend_pc = -1;
     bass.pc = -1;
@@ -1953,10 +2046,12 @@ void en_init(void)
     tex_gws = tex_gw;
     gong_wait = 0;
     tex_gain = 0.0f;
-    gx.on = 0;
-    gx.lp1 = gx.lp2 = gx.bl = gx.bb = 0.0f;
-    for (i = 0; i < NSON; i++)
-        son[i].on = 0;
+    for (i = 0; i < NSG; i++)
+        sg[i].on = 0;
+    for (i = 0; i < NHL; i++)
+        hl[i].on = 0;
+    eg.dkl = 0.0f;
+    eg.lp[0] = eg.lp[1] = 0.0f;
     eg.left = 0;
     eg.idle = (int32_t)(14.0f * EN_SR);
     eg.gain = 1.0f;
@@ -2223,7 +2318,7 @@ static inline float softclip(float x)
 static void render_bass(uint32_t n)
 {
     const float g = bass_vol * 0.62f, ka = 1.0f / (bass_tau * EN_SR), kfa = 1.0f - fm_expf(-16.0f / (bass_tau * EN_SR)),
-                kr = en_playing ? 1.0f / (0.5f * EN_SR) : 1.0f / (2.5f * EN_SR);
+                kr = en_playing ? 1.0f / (0.5f * EN_SR) : 1.0f / (2.5f * EN_SR), kd = 1.0f / (0.012f * EN_SR);
     const float swp = 3.2f * bsweep, fbase = 55.0f * fm_exp2f(5.2f * bcut), res = bres * (0.4f + 0.6f * bres) * 3.85f,
                 din = 1.0f + 6.0f * bdrive * bdrive, mk = 1.0f + 0.45f * res;
     uint32_t j = 0;
@@ -2236,7 +2331,21 @@ static void render_bass(uint32_t n)
                 bass_start((float)bass_pitch(pc), bass.pend_legato);
         }
     }
-    if (bass.amp < 1e-5f && !bass.gate) {
+    if (bass.nx_left > 0) {                      /* the note that follows the fade-out */
+        bass.nx_left -= (int32_t)n;
+        if (bass.nx_left <= 0) {
+            bass.nx_left = 0;
+            bass.duck = 0;
+            if (en_playing && !bass.rest) {
+                bass.note = bass.target = bass.nx_note;
+                bass.glide_left = 0;
+                bass.gate = 1;
+                bass.frise = (uint8_t)(bass_tau > 0.012f && bass.amp < 0.3f);
+                bass.fenv = bass.frise ? 0.0f : 1.0f;
+            }
+        }
+    }
+    if (bass.amp < 1e-5f && !bass.gate && !bass.duck) {
         bass.amp = 0.0f;
         en_bass_level = 0.0f;
         bass.y[0] = bass.y[1] = bass.y[2] = bass.y[3] = bass.rhp = 0.0f;
@@ -2295,13 +2404,13 @@ static void render_bass(uint32_t n)
             bass.y[1] = y1;
             bass.y[2] = y2;
             bass.y[3] = y3;
-            bass.amp += ((bass.gate ? 1.0f : 0.0f) - bass.amp) * (bass.gate ? ka : kr);
+            bass.amp += ((bass.gate ? 1.0f : 0.0f) - bass.amp) * (bass.gate ? ka : (bass.duck ? kd : kr));
             x = softclip(y3 * mk * 0.9f) * bass.amp * g;
             mixl[j + k] += x;
             mixr[j + k] += x;
             bass.rhp += 0.0097f * (x - bass.rhp);   /* into the plate, without the lowest octave (~70 Hz up): the rest of it rings */
-            rsend[j + k] += (x - bass.rhp) * 0.45f;
-            esend[j + k] += x * 0.05f;
+            rsend[j + k] += (x - bass.rhp) * 0.8f;
+            esend[j + k] += (x - 0.6f * bass.rhp) * 0.9f;  /* and into the echo, most of the sub taken off */
         }
         j += m;
     }
@@ -2366,102 +2475,153 @@ static void render_bells(uint32_t n)
     }
 }
 
-static void render_sonar(uint32_t n, float g)
+/* the sub-pulse: a band-limited pulse wave through a resonant low-pass (Chamberlin SVF) whose cutoff falls from ~1.1 kHz
+ * to ~130 Hz as the note dies: a muffled "bwoop", dub-chord style, which the tape echo then repeats, darker each time */
+static void render_pulse(drum_t *v, uint32_t n, float g)
+{
+    uint32_t j;
+    float ph, amp, att, env, x1, x2;
+    if (!v->on)
+        return;
+    ph = v->ph, amp = v->amp, att = v->att, env = v->idx, x1 = v->x1, x2 = v->x2;
+    for (j = 0; j < n; j++) {
+        float w, hp, f, x, p2;
+        p2 = ph + v->pw;
+        if (p2 >= 1.0f)
+            p2 -= 1.0f;
+        w = (blep_saw(ph, v->inc) - blep_saw(p2, v->inc)) * 0.5f;
+        f = 1.425e-4f * (130.0f + 1000.0f * env * env);
+        hp = w - x2 - 0.7f * x1;
+        x1 += f * hp;
+        x2 += f * x1;
+        x = x2 * amp * att * g;
+        mixl[j] += x * v->pl;
+        mixr[j] += x * v->pr;
+        rsend[j] += x * 0.5f;
+        esend[j] += x * 0.9f;
+        ph += v->inc;
+        if (ph >= 1.0f)
+            ph -= 1.0f;
+        env *= v->fdec;
+        amp *= v->adec;
+        att += (1.0f - att) * 0.01f;
+    }
+    v->ph = ph;
+    v->x1 = fm_flush(x1);
+    v->x2 = fm_flush(x2);
+    v->idx = env;
+    v->amp = amp;
+    v->att = att;
+    v->on = amp > 0.0005f;
+}
+
+static void render_signal(uint32_t n, float g)   /* the transmissions and shimmers */
 {
     int m;
     uint32_t j;
-    for (m = 0; m < NSON; m++) {
-        son_t *v = &son[m];
-        int i, any = 0;
+    for (m = 0; m < NSG; m++) {
+        sig_t *v = &sg[m];
+        float c, f, mf, idx, u;
+        if (!v->on)
+            continue;
+        u = fm_minf(v->t / v->len, 1.0f);
+        c = v->slide * v->t + v->d1 * sine(v->d1p) + v->d2 * sine(v->d2p);   /* the pitch, in cents from its note: wandering */
+        f = v->inc * fm_exp2f(c * (1.0f / 1200.0f));
+        mf = f * v->ratio;
+        idx = v->idxp * (0.15f + 0.85f * sine(0.5f * u)) * (1.0f / 6.2832f);  /* the index, in turns: it blooms and falls */
+        for (j = 0; j < n; j++) {
+            float x, am, e, y;
+            if (v->att < 1.0f) {
+                v->att += v->atk_k;
+                if (v->att > 1.0f)
+                    v->att = 1.0f;
+            }
+            e = 0.5f - 0.5f * sine(0.25f + 0.5f * v->att);                  /* a raised cosine: no edge */
+            am = 1.0f - v->amd * (0.5f + 0.5f * sine(v->amp_ph));
+            x = sine(v->cph + 8.0f + idx * sine(v->mph)) * v->amp * e * am * v->vel * g;
+            v->cph += f;
+            v->mph += mf;
+            if (v->cph >= 1.0f)
+                v->cph -= 1.0f;
+            if (v->mph >= 1.0f)
+                v->mph -= 1.0f;
+            v->amp_ph += v->amr;
+            if (v->amp_ph >= 1.0f)
+                v->amp_ph -= 1.0f;
+            v->amp *= v->dk;
+            v->lp[0] += v->lpc * (x * v->pl - v->lp[0]);                    /* dark: two poles a side */
+            v->lp[1] += v->lpc * (v->lp[0] - v->lp[1]);
+            v->lp[2] += v->lpc * (x * v->pr - v->lp[2]);
+            v->lp[3] += v->lpc * (v->lp[2] - v->lp[3]);
+            mixl[j] += v->lp[1] * 0.4f;                                    /* a little dry: it lives in the echo and the plate */
+            mixr[j] += v->lp[3] * 0.4f;
+            y = (v->lp[1] + v->lp[3]) * 0.5f;
+            rsend[j] += y * 1.0f;
+            esend[j] += y * 2.0f;
+        }
+        v->t += (float)n;
+        v->d1p += v->d1r * (float)n;
+        v->d2p += v->d2r * (float)n;
+        if (v->d1p >= 1.0f)
+            v->d1p -= 1.0f;
+        if (v->d2p >= 1.0f)
+            v->d2p -= 1.0f;
+        for (j = 0; j < 4; j++)
+            v->lp[j] = fm_flush(v->lp[j]);
+        if (v->amp < 0.0006f || v->t > v->len * 2.0f)
+            v->on = 0;
+    }
+}
+
+static void render_hollow(uint32_t n, float g)   /* the hollow resonances and the sub pulses */
+{
+    int m;
+    uint32_t j;
+    for (m = 0; m < NHL; m++) {
+        hol_t *v = &hl[m];
+        int i, any;
         if (!v->on)
             continue;
         for (j = 0; j < n; j++) {
-            float x = 0.0f, y;
+            float x = 0.0f, e, b, y;
+            if (v->att < 1.0f) {
+                v->att += v->atk_k;
+                if (v->att > 1.0f)
+                    v->att = 1.0f;
+            }
+            e = 0.5f - 0.5f * sine(0.25f + 0.5f * v->att);
             for (i = 0; i < v->np; i++) {
                 x += sine(v->ph[i]) * v->a[i];
-                v->ph[i] += v->inc[i];
+                v->ph[i] += v->inc[i] * v->bend;
                 if (v->ph[i] >= 1.0f)
                     v->ph[i] -= 1.0f;
                 v->a[i] *= v->dk[i];
             }
-            x *= g;
-            v->lp[0] += 0.35f * (x * v->pl - v->lp[0]);        /* the top rolled off, per side */
-            v->lp[1] += 0.35f * (x * v->pr - v->lp[1]);
-            mixl[j] += v->lp[0] * 0.55f;
-            mixr[j] += v->lp[1] * 0.55f;
-            y = x * 0.5f;
-            rsend[j] += y * 1.2f;
-            esend[j] += y * 2.6f;
+            v->bend += (v->btgt - v->bend) * v->bk;
+            if (v->br > 0.0001f) {              /* a breath of noise, low and rounded, in with the attack */
+                noise = noise * 1664525u + 1013904223u;
+                v->nb1 += 0.03f * ((float)(int32_t)noise * (1.0f / 2147483648.0f) - v->nb1);
+                v->nb2 += 0.03f * (v->nb1 - v->nb2);
+                b = v->nb2 * 6.0f * v->br * e;
+                v->br *= v->brk;
+                x += b;
+            }
+            x *= e * v->vel * g * 0.6f;
+            v->lp[0] += 0.25f * (x - v->lp[0]);
+            mixl[j] += v->lp[0] * v->pl * 0.7f;
+            mixr[j] += v->lp[0] * v->pr * 0.7f;
+            y = v->lp[0];
+            rsend[j] += y * 1.0f;
+            esend[j] += y * 1.6f;
         }
+        v->nb1 = fm_flush(v->nb1);
+        v->nb2 = fm_flush(v->nb2);
+        v->lp[0] = fm_flush(v->lp[0]);
+        any = 0;
         for (i = 0; i < v->np; i++)
             any |= v->a[i] > 0.0004f;
-        v->lp[0] = fm_flush(v->lp[0]);
-        v->lp[1] = fm_flush(v->lp[1]);
         v->on = (uint8_t)any;
     }
-}
-
-static void render_glitch(uint32_t n, float g)
-{
-    uint32_t j;
-    if (!gx.on)
-        return;
-    for (j = 0; j < n; j++) {
-        float x = 0.0f, y, bh;
-        if (gx.len > 0) {
-            if (gx.tone) {
-                float sq = gx.ph < 0.5f ? 0.6f : -0.6f;
-                gx.ph += gx.inc * (1.0f - 0.25f * (1.0f - (float)gx.len / (float)gx.blen));
-                if (gx.ph >= 1.0f)
-                    gx.ph -= 1.0f;
-                x = sq;
-                if (gx.tone == 2) {             /* metallic: a second square, a tritone-ish ratio away, multiplied in */
-                    x = sq * (gx.ph2 < 0.5f ? 1.0f : -1.0f);
-                    gx.ph2 += gx.inc * 1.4142f;
-                    if (gx.ph2 >= 1.0f)
-                        gx.ph2 -= 1.0f;
-                }
-            } else {
-                noise = noise * 1664525u + 1013904223u;
-                x = (float)(int32_t)noise * (1.0f / 2147483648.0f);
-            }
-            x *= gx.amp;
-            gx.amp *= gx.adec;
-            if (--gx.len == 0)
-                gx.gap_c = gx.bursts > 0 ? gx.gap : 0;
-        } else if (gx.gap_c > 0) {
-            if (--gx.gap_c == 0) {              /* the next burst of a stutter: softer, and another source */
-                gx.bursts--;
-                gx.amp0 *= 0.8f;
-                gx.amp = gx.amp0;
-                gx.tone = (uint8_t)irand(3);
-                glitch_burst();
-            }
-        } else if (gx.lp1 < 0.0003f && gx.lp1 > -0.0003f && gx.lp2 < 0.0003f && gx.lp2 > -0.0003f &&
-                   gx.bb < 0.0003f && gx.bb > -0.0003f) {
-            gx.on = 0;                          /* done, and the filters have rung out */
-            gx.lp1 = gx.lp2 = gx.bl = gx.bb = 0.0f;
-            return;
-        }
-        if (++gx.hold_c >= gx.hold_n) {         /* sample-rate reduction, and bit reduction */
-            gx.hold_c = 0;
-            gx.held = (float)(int)(x * gx.q + (x < 0.0f ? -0.5f : 0.5f)) / gx.q;
-        }
-        gx.bl += gx.bf * gx.bb;                 /* the band-pass: a state-variable filter, tuned and narrow */
-        bh = gx.held - gx.bl - gx.bq * gx.bb;
-        gx.bb += gx.bf * bh;
-        gx.lp1 += 0.2f * (gx.bb * 1.8f - gx.lp1);     /* ~1.6 kHz, twice: dark */
-        gx.lp2 += 0.2f * (gx.lp1 - gx.lp2);
-        y = gx.lp2 * g;
-        mixl[j] += y * gx.pl * 0.22f;           /* very little dry */
-        mixr[j] += y * gx.pr * 0.22f;
-        rsend[j] += y * 0.7f;
-        esend[j] += y * 2.4f;
-    }
-    gx.lp1 = fm_flush(gx.lp1);
-    gx.lp2 = fm_flush(gx.lp2);
-    gx.bl = fm_flush(gx.bl);
-    gx.bb = fm_flush(gx.bb);
 }
 
 static void render_drums(uint32_t n)
@@ -2490,8 +2650,9 @@ static void render_drums(uint32_t n)
         v->att = att;
         v->on = amp > 0.0005f;
     }
-    render_sonar(n, g * 0.8f);
-    render_glitch(n, g * 1.1f);
+    render_pulse(&drum[1], n, g * 0.8f);
+    render_hollow(n, g);
+    render_signal(n, g);
 }
 
 /* the texture: the cosmic wind, a bullroarer and a gong (see texture above) */
@@ -2586,14 +2747,18 @@ static void render_texture(uint32_t n)
                 gong.w2 -= 1.0f;
             for (i = 0; i < GONGP; i++) {
                 float v;
-                e = gong.rise[i] * gong.dec[i] * GONG_A[i] * (i & 1 ? wa1 : wa2);
-                v = (sine(gong.ph[i]) + 0.8f * sine(gong.ph2[i])) * e;
+                e = gong.rise[i] * gong.rise[i] * gong.dec[i] * GONG_A[i] * (i & 1 ? wa1 : wa2);   /* squared: it starts without an edge */
+                v = sine(gong.ph[i]);
                 gong.ph[i] += gong.inc[i] * gong.bend;
                 if (gong.ph[i] >= 1.0f)
                     gong.ph[i] -= 1.0f;
-                gong.ph2[i] += gong.inc2[i] * gong.bend;
-                if (gong.ph2[i] >= 1.0f)
-                    gong.ph2[i] -= 1.0f;
+                if (i < GONG_TWINS) {
+                    v += 0.8f * sine(gong.ph2[i]);
+                    gong.ph2[i] += gong.inc2[i] * gong.bend;
+                    if (gong.ph2[i] >= 1.0f)
+                        gong.ph2[i] -= 1.0f;
+                }
+                v *= e;
                 gong.rise[i] += (1.0f - gong.rise[i]) * gong.rk[i];
                 gong.dec[i] *= gong.dk[i];
                 if (i & 1)
@@ -2607,11 +2772,8 @@ static void render_texture(uint32_t n)
             gong.rum1 += 0.004f * (nz - gong.rum1);
             gong.rum2 += 0.004f * (gong.rum1 - gong.rum2);
             rm = gong.rum2 * 5.0f * gong.rumv * gong.rumd;
-            gong.mal += 0.06f * (nz - gong.mal);  /* the mallet: a deep, soft thud */
-            e = gong.mal * gong.strike * 0.9f;
-            gong.strike *= 0.9992f;
-            gl = (gl * 0.4f + e + rm) * tex_gws;
-            gr = (gr * 0.4f + e + rm) * tex_gws;
+            gl = (gl * 0.7f + rm) * tex_gws;
+            gr = (gr * 0.7f + rm) * tex_gws;
             xl += gl * g * 1.1f;
             xr += gr * g * 1.1f;
             gsl += gl * g * 1.1f;
@@ -2626,7 +2788,7 @@ static void render_texture(uint32_t n)
         mixl[j] += xl + wl;
         mixr[j] += xr + wr;
         rsend[j] += (xl + xr) * 0.35f + (gsl + gsr) * 0.6f * tex_gain + (wl + wr) * TEX_WIND_RSEND;
-        esend[j] += (xl + xr) * 0.2f + (gsl + gsr) * 0.2f * tex_gain + (wl + wr) * 0.3f;
+        esend[j] += (xl + xr) * 0.45f + (gsl + gsr) * 0.3f * tex_gain + (wl + wr) * 0.6f;
     }
     for (i = 0; i < NWIND; i++) {
         wind_t *w = &wind[i];
@@ -2641,29 +2803,22 @@ static void render_texture(uint32_t n)
     gong.mal = fm_flush(gong.mal);
 }
 
-/* a tear in the tape: the echoes' return crushed, held in a staircase, or dropped out for a moment */
+/* a dissolve in the tape: now and then the echoes' return darkens, falls away, or swells, slowly, for a second or three */
 static void tear(float *el, float *er)
 {
-    float *p[2];
+    float *p[2], a, tg;
     int i;
     p[0] = el, p[1] = er;
-    if (eg.left > 0) {
+    if (eg.left > 0)
         eg.left--;
-        if (eg.kind != 2) {
-            if (++eg.hold_c >= eg.hold_n) {
-                eg.hold_c = 0;
-                for (i = 0; i < 2; i++)
-                    eg.held[i] = (float)(int)(*p[i] * eg.q + (*p[i] < 0.0f ? -0.5f : 0.5f)) / eg.q;
-            }
-            for (i = 0; i < 2; i++) {
-                eg.lp[i] += 0.35f * (eg.held[i] - eg.lp[i]);
-                *p[i] = eg.lp[i];
-            }
-        }
+    tg = eg.left > 0 ? (eg.kind == 2 ? 0.0f : (eg.kind == 3 ? 1.5f : 1.0f)) : 1.0f;
+    eg.gain += (tg - eg.gain) * (eg.left > 0 ? 0.0004f : 0.0003f);
+    eg.dkl += ((eg.left > 0 && eg.kind == 1 ? 1.0f : 0.0f) - eg.dkl) * 0.0004f;
+    a = 1.0f - 0.95f * eg.dkl;                  /* the cutoff slides from open to ~350 Hz */
+    for (i = 0; i < 2; i++) {
+        eg.lp[i] += a * (*p[i] - eg.lp[i]);
+        *p[i] = eg.lp[i] * eg.gain;
     }
-    eg.gain += ((eg.left > 0 && eg.kind == 2 ? 0.0f : 1.0f) - eg.gain) * (eg.left > 0 ? 0.004f : 0.0008f);
-    for (i = 0; i < 2; i++)
-        *p[i] *= eg.gain;
 }
 
 static void render_chunk(int32_t *out, uint32_t n, float gain)
@@ -2683,7 +2838,7 @@ static void render_chunk(int32_t *out, uint32_t n, float gain)
     for (j = 0; j < n; j++) {
         float wl, wr, l, r, el, er, sl, sr, ein = esend[j] * 0.35f;
         echoes(ein, &el, &er);                   /* the tape's three heads (Echo is the volume of what they play) */
-        if (eg.left > 0 || eg.gain < 0.999f)
+        if (eg.left > 0 || eg.gain < 0.999f || eg.gain > 1.001f || eg.dkl > 0.001f)
             tear(&el, &er);
         el = softclip(el * echo_gain) * 1.25f;
         er = softclip(er * echo_gain) * 1.25f;
@@ -2749,15 +2904,7 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
         eg.idle -= (int32_t)n;
         if (eg.idle <= 0) {
             eg.kind = (uint8_t)(1 + irand(3));
-            eg.left = (int32_t)((0.06f + 0.3f * frand()) * EN_SR);
-            eg.hold_c = 0;
-            if (eg.kind == 3) {
-                eg.hold_n = 80 + irand(420);                    /* a staircase, 90..550 Hz */
-                eg.q = fm_exp2f(5.0f + 2.0f * frand()) * (1.0f / 0.08f);
-            } else {
-                eg.hold_n = 3 + irand(8);                       /* a crush: 4 to 14 kHz sample rate */
-                eg.q = fm_exp2f(3.5f + 2.0f * frand()) * (1.0f / 0.08f);
-            }
+            eg.left = (int32_t)((1.5f + 2.5f * frand()) * EN_SR);
             eg.idle = (int32_t)((6.0f + 20.0f * frand()) * EN_SR / (0.25f + glit));
         }
     }
@@ -2786,7 +2933,7 @@ static void control(uint32_t n)                 /* once a chunk: the slow things
     rev_in_gain += ((en_frozen ? 0.0f : 1.0f) - rev_in_gain) * 0.01f;
     if (en_playing && !en_frozen && !change_pending) {
         drift_left -= (float)n;
-        if (!fifth_done && drift_left < 0.5f * drift_total) {
+        if (!fifth_done && drift_left < 0.5f * drift_total && bass.bars >= 2) {   /* (not hard on the heels of another note) */
             fifth_done = 1;                      /* halfway: the bass may lean on the fifth */
             if (frand() < (float)par[P_FIFTH] * 0.01f && chord_nt >= 3)
                 bass_to(chord_pcs[2], BM_LEAN);

@@ -122,7 +122,7 @@ const GROUPS = [
   ["Bells", [[P.BELLS, "Level"], [P.DENSITY, "Density"], [P.BTONE, "Tone"]]],
   ["Bass", [[P.BASS, "Level"], [P.BASSOCT, "Octave"], [P.BATTACK, "Attack"], [P.FIFTH, "Fifth"]]],
   ["Bass filter", [[P.BCUT, "Cutoff"], [P.BRES, "Reso"], [P.BDRIVE, "Drive"], [P.BSWEEP, "Sweep"]]],
-  ["Pulse", [[P.PULSE, "Level"], [P.HITS, "Hits"], [P.TEXTURE, "Texture"], [P.GLITCH, "Glitch"]]],
+  ["Pulse", [[P.PULSE, "Level"], [P.HITS, "Hits"], [P.TEXTURE, "Texture"], [P.GLITCH, "Signal"]]],
   ["Space echo", [[P.ECHO, "Echo"], [P.EMODE, "Mode"], [P.ERATE, "Rate"], [P.EINT, "Intensity"]]],
   ["Reverb", [[P.RVLVL, "Reverb"], [P.RVSIZE, "Size"], [P.RVDAMP, "Damp"], [P.RVPRE, "Predelay"]]],
 ];
@@ -133,7 +133,7 @@ const TIP = { [P.DENSITY]: "notes per bell loop", [P.EVOLVE]: "how often things 
               [P.RVLVL]: "plate reverb level", [P.RVSIZE]: "plate decay (100 with the level: a nebula)", [P.RVDAMP]: "plate damping (dark)", [P.RVPRE]: "plate pre-delay", [P.BRIGHT]: "pad filter", [P.SWELL]: "breath length",
               [P.BTONE]: "round to metallic", [P.MOTION]: "how far it drifts and swells", [P.BASSOCT]: "the bass an octave down or up",
               [P.BATTACK]: "how slowly the bass swells in", [P.FIFTH]: "how often the bass leans on the fifth",
-              [P.TEXTURE]: "cosmic wind, bullroarer, gong", [P.GLITCH]: "sonar and transmissions, and how often the tape tears" };
+              [P.TEXTURE]: "cosmic wind, bullroarer, gong", [P.GLITCH]: "0-50: transmissions, shimmers, hollow resonances; 50-100: the sub-pulses of v0.1.9" };
 const $ = (id) => document.getElementById(id);
 // names in words, as the FM-1's screen reader says them (ui.c CHORD_Q, firmware/words.tsv)
 const SPOKEN_NOTE = { "C#": "C sharp", "Eb": "E flat", "F#": "F sharp", "Ab": "A flat", "Bb": "B flat" };

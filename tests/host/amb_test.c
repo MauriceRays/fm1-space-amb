@@ -337,22 +337,26 @@ int main(void)
         printf("  pulse alone: peak %.3f, %ld zero crossings in 40 s\n", (double)hi, z);
     }
 
-    /* the glitch: off at 0 (it never fires), firing and bounded at 100 */
+    /* Signal is two knobs in one: off at 0 (nothing fires); to 50 the signals (rings 1 and 2: hollow resonances, transmissions); from 50
+     * to 100 the sub-pulses (ring 1 only); all of it bounded */
     {
-        int k, fired0 = 0, fired1 = 0;
-        for (k = 0; k < 2; k++) {
+        static const int SV[3] = {0, 50, 100};
+        int k, fired[3][3] = {{0}};
+        for (k = 0; k < 3; k++) {
             int b2;
             en_init();
             en_set(P_PULSE, 100);
-            en_set(P_HITS, 100);
+            en_set(P_HITS, 0);
             en_set(P_EVOLVE, 100);
-            en_set(P_GLITCH, k ? 100 : 0);
+            en_set(P_GLITCH, SV[k]);
             en_play(1);
             peak = 0.0f;
-            for (b2 = 0; b2 < 60 * 44100 / 256; b2++) {
+            for (b2 = 0; b2 < 90 * 44100 / 256; b2++) {
                 en_render(buf, 256, 2048);
+                if (en_drum_glow[1] > 0.5f)
+                    fired[k][1]++;
                 if (en_drum_glow[2] > 0.5f)
-                    k ? fired1++ : fired0++;
+                    fired[k][2]++;
                 for (i = 0; i < 512; i++) {
                     float x = (float)buf[i] / 8388608.0f;
                     if (x != x)
@@ -361,12 +365,14 @@ int main(void)
                         peak = fabsf(x);
                 }
             }
-            CHECK(peak < 1.0f, "Glitch %d: peak %f", k ? 100 : 0, (double)peak);
+            CHECK(peak < 1.0f, "Signal %d: peak %f", SV[k], (double)peak);
         }
-        CHECK(fired0 == 0, "Glitch 0 still fired (%d blocks)", fired0);
-        CHECK(fired1 > 0, "Glitch 100 never fired");
-        CHECK(!bad, "NaN with the glitch on");
-        printf("  glitch: fired in %d of %d blocks at 100\n", fired1, 60 * 44100 / 256);
+        CHECK(fired[0][1] == 0 && fired[0][2] == 0, "Signal 0 still fired (%d, %d)", fired[0][1], fired[0][2]);
+        CHECK(fired[1][1] > 0 && fired[1][2] > 0, "Signal 50: the signals did not both fire (%d, %d)", fired[1][1], fired[1][2]);
+        CHECK(fired[2][1] > 0, "Signal 100: the sub-pulses never fired");
+        CHECK(fired[2][2] == 0, "Signal 100: the transmissions fired (%d), they belong to the lower half", fired[2][2]);
+        CHECK(!bad, "NaN with the signals on");
+        printf("  signal: 50 -> rings %d/%d, 100 -> %d/%d blocks lit\n", fired[1][1], fired[1][2], fired[2][1], fired[2][2]);
     }
 
     /* the dark pad: nothing above a few kHz (the pad alone, Bright at its default) */
@@ -556,7 +562,48 @@ int main(void)
                (double)home);
     }
 
-    /* the pulse page: Glitch at 0 leaves the kick alone; with it up the other voices sound, bounded */
+    /* the cosmic gong (Texture 95, the default Pulse level of 40): it sounds within 15 s, soft (no sudden step) and bounded */
+    {
+        int b2;
+        float pk = 0.0f, prev = 0.0f, maxstep = 0.0f, top = 0.0f, first = -1.0f;
+        en_init();
+        en_freeze(0);
+        en_set(P_PAD, 0);
+        en_set(P_BELLS, 0);
+        en_set(P_BASS, 0);
+        en_set(P_PULSE, 40);
+        en_set(P_HITS, 0);
+        en_set(P_GLITCH, 0);
+        en_set(P_TEXTURE, 95);
+        en_play(1);
+        run(0.5f);
+        for (b2 = 0; b2 < 250; b2++) {            /* 0.1 s windows: the gong is far lower than a block is long */
+            double e = 0.0;
+            int k2;
+            for (k2 = 0; k2 < 17; k2++) {
+                en_render(buf, 256, 2048);
+                for (i = 0; i < 512; i++) {
+                    float v = (float)buf[i] / 8388608.0f;
+                    if (v != v)
+                        bad++;
+                    pk = fmaxf(pk, fabsf(v));
+                    e += (double)v * (double)v;
+                }
+            }
+            e = sqrt(e / (17.0 * 512.0));
+            if ((float)e > 0.002f && first < 0.0f)
+                first = (float)b2 * 0.1f;
+            maxstep = fmaxf(maxstep, fabsf((float)e - prev));
+            top = fmaxf(top, (float)e);
+            prev = (float)e;
+        }
+        CHECK(first >= 0.0f && first < 15.0f, "the cosmic gong did not sound within 15 s (first %f)", (double)first);
+        CHECK(pk > 0.02f && pk < 1.0f, "gong peak %f", (double)pk);
+        CHECK(maxstep < 0.35f * top, "the gong steps (%f of %f per 0.1 s)", (double)maxstep, (double)top);
+        printf("  cosmic gong at Pulse 40: first sound at %.1f s, peak %.3f\n", (double)first, (double)pk);
+    }
+
+    /* the pulse page: Signal at 0 leaves the kick alone; with it up the signals sound, bounded */
     {
         int k, b2;
         float pk[2];
@@ -586,10 +633,10 @@ int main(void)
                 }
             }
         }
-        CHECK(pk[0] < 0.002f, "Hits 0, Glitch 0 is not silent (%f)", (double)pk[0]);
-        CHECK(pk[1] > 0.02f && pk[1] < 1.0f, "Glitch 100 alone: peak %f", (double)pk[1]);
-        CHECK(!bad, "NaN in the glitch or the sonar");
-        printf("  glitch+sonar 100 alone: peak %.3f\n", (double)pk[1]);
+        CHECK(pk[0] < 0.002f, "Hits 0, Signal 0 is not silent (%f)", (double)pk[0]);
+        CHECK(pk[1] > 0.01f && pk[1] < 1.0f, "Signal 100 alone: peak %f", (double)pk[1]);
+        CHECK(!bad, "NaN in the signals");
+        printf("  signal 100 alone: peak %.3f\n", (double)pk[1]);
     }
 
     /* the wind: swells in and out over seconds (no sudden steps), dark, and silent once Texture is back at 0 */

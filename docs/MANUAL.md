@@ -2,8 +2,8 @@
 
 SPACE-AMB turns your M-VAVE FM-1 into a generative ambient machine, inspired by Brian Eno's
 *Music for Airports*. Switch it on and it starts playing by itself. You'll hear breathing voices,
-soft bells on tape loops of different lengths, a gliding bass, a dark Euclidean pulse and now and
-then a glitch, all through a short echo, a long tape loop and a plate reverb. This is the dark edit:
+soft bells on tape loops of different lengths, an analogue-style bass, a dark Euclidean pulse and now and
+then the signals, all through a short echo, a long tape loop and a plate reverb. This is the dark edit:
 everything sits lower and duller than it did, and there are no hats. You don't perform it so much as tend
 it: pick a piece and a scale, take notes out, put them back, and let it grow.
 
@@ -65,7 +65,7 @@ python3 base/tools/fm1_install.py space-amb.0.fwsc
 SPACE-AMB starts playing as soon as you switch it on. Try this:
 
 1. **Listen.** The first piece, Garden, is playing in D Dorian, with the pad, bells, bass and a
-   dark pulse with glitches in it. Turn MASTER to set the volume.
+   dark pulse with signals in it. Turn MASTER to set the volume.
 2. **Try another piece.** Turn PRESETS. Each of the eight pieces has its own key, tempo, sounds
    and amount of movement.
 3. **Change the scale.** Press a key whose note is lit to take that note out of the scale, so
@@ -134,7 +134,7 @@ A key, a knob or another button puts the card away, and letting go does nothing 
   rings a bell.
 - On the left are the four layers' levels as they sound: pad (green), bells (blue), bass (olive)
   and pulse (dark).
-- On the right are the three pulse rings: the thump (16 steps), the sonar (12) and the transmissions
+- On the right are the three pulse rings: the thump (16 steps), the hollow resonances (12) and the transmissions
   (7). The hits fade while the pulse sits a few bars out.
 - At the bottom are the page's name and seven dots, one for each page, then its four values, one
   for each knob. Each value has a dial (or, for a switch, its positions). The one you're turning
@@ -160,16 +160,18 @@ SPACE-AMB grows four layers from one scale and one chord.
   them, 13, 17, 23 and 29 beats long. Each loop holds a few notes, so the loops slide against each
   other and the melody never quite repeats. Each loop has its own shade of bell, and now and then a
   note rings with its octave.
-- The **bass** plays the chord's root, low, soft and gliding, and sometimes leans on the fifth.
+- The **bass** plays the chord's root, low and soft, and sometimes leans on the fifth. Like an analogue mono synth with its glide at zero, it steps from note to note (no slides) and the filter re-plucks as it does.
 - The **pulse** is just the dark thump, tuned low to the chord's root, on its own, so it keeps everything together. Its
-  neighbours live under **Glitch**: a **sonar** (a soft ping on a chord tone, ringing a couple of seconds, or a few frozen
-  metallic particles like ice shards ticking) and **transmissions**, short irregular bursts of crushed noise or metal, band-passed
-  like a signal from another galaxy and almost all echo. Each plays its own Euclidean pattern, over 16, 12 and 7
-  sixteenths, so they make polyrhythms. The patterns slowly turn, and gain or lose a hit. There are no hats.
+  neighbours live under **Signal**, and none of them is struck: each swells in softly and dissolves into the echo and the plate.
+  The **sub-pulses** from v0.1.9 are still there (Signal 50 to 100), riding the 12-step ring: a muffled pulse wave on a chord tone, its filter closing as it dies, the echo repeating it darker each time. Below 50 the ring plays hollow resonances and deep sub pulses instead. A **transmission** is a soft FM tone on a chord tone, its spectrum blooming and falling as it goes, its pitch wandering and
+  its level fluttering, like a signal from a distant satellite; now and then a **shimmer**, higher and glassier. A **hollow
+  resonance** is the body of something enormous struck very far away, and now and then a deep **sub pulse**. Each plays its own
+  Euclidean pattern, over 12 and 7 sixteenths, so they make polyrhythms, often a little late and off the grid. The patterns slowly turn,
+  and gain or lose a hit. There are no hats.
 
 Then comes the space, after Eno's chain for *Discreet Music*: a short tape echo, a long tape loop
-and a plate reverb, all dulled so that every repeat comes back darker. With **Glitch** up, the tape also
-tears now and then: for a moment its repeats are crushed, held in a staircase or dropped out, and the plate
+and a plate reverb, all dulled so that every repeat comes back darker. With **Signal** up, the tape also
+dissolves now and then: for a second or three its repeats darken, fall away or swell, and the plate
 rings what is left. The tape loop is up to 5.6 seconds long and has two heads, and each repeat
 comes back darker and thinner. The space is most of what you hear. The echo is stereo, and it
 changes as it goes. With **Motion** up, its two heads wander across the stereo field and the
@@ -199,7 +201,7 @@ Tune, MIDI out and Lights are shared by all the pieces.
 | **Departures** | C# Aeolian, 60: soft, slowed-piano bells over a quiet, dark Rhodes, as "1/1". |
 | **Voices** | F Aeolian, 56: only the sung voices on unequal loops and a low bass, as "2/1". |
 | **Afternoon** | G Aeolian, 78: a muffled Rhodes, busier bells, a light pulse. |
-| **Night Bus** | A Phrygian, 92: the pulse and glitch forward, dull metallic bells, short echoes. |
+| **Night Bus** | A Phrygian, 92: the pulse and signals forward, dull metallic bells, short echoes. |
 | **Shoreline** | E pentatonic minor, 60: dark, round bells lost in long echoes, as "2/2". |
 | **Glass** | Eb pentatonic minor, 70: the clangiest bells, dulled, dense. |
 | **Tides** | Bb Aeolian, 66: sung voices, the most changeable (Evolve and Motion high). |
@@ -256,7 +258,7 @@ tune with the pad and the bells.
 
 - **Level** sets the bass's volume.
 - **Octave** puts the bass one octave down, at home, or one octave up.
-- **Attack** sets how the bass swells in, from 6 ms (a pluck) to about 6 seconds (a slow swell), and the filter opens with it. The slide to a new root is a fixed tenth of a second.
+- **Attack** sets how the bass swells in, from 6 ms (a pluck) to about 6 seconds (a slow swell), and the filter opens with it. There is no glide. With a short Attack (up to about 60 ms) a new note is a step in pitch, like an analogue mono synth, and the filter plucks again. With a longer Attack each new note (a new chord, the fifth, the octave) first dips away in about 40 ms and then swells in from nothing, so you choose between a mono-synth bass and a fade-in bass.
 - **Fifth** sets how often the bass leans on the fifth, halfway through a chord and now and then at a bar.
 
 Press **LFO** again for the filter page:
@@ -270,13 +272,17 @@ With Motion up, the cutoff drifts by itself.
 
 ### SEQ: Pulse
 
-![The Pulse page: LEVEL 40, HITS 35, TEXTURE 20%, GLITCH 45](img/screen-pulse.png "The Pulse page")
+![The Pulse page: LEVEL 40, HITS 35, TEXTURE 20%, SIGNAL 45](img/screen-pulse.png "The Pulse page")
 
 - **Level** sets the pulse's volume, and the texture's.
 - **Hits** sets how many beats the thump plays, and only the thump. At 0, the kick is silent.
-- **Texture** (where Swing was) adds a weather to the pulse, in zones along the knob. Up to 40% it's only the cosmic wind: a soft, dark shhhh that swells in over one to three seconds and fades out over three to six, never on the beat, with its cutoff drifting slowly; higher up, two gusts overlap and breathe against each other. From 40% to 60% the wind and the bullroarer collide, one fading out as the other comes in. From 60% to about 85% it's only the bullroarer: a low whirring tone on the chord's root, swung round the room, faster and higher in the middle. It comes by the clock, not the beat, irregularly, from about every 50 seconds at 40% to every 15 or so near 85%. From 90% to 100% it's only the **cosmic gong**: an enormous, inharmonic gong in the sub-bass on the chord's root, its crowded upper partials beating against each other and blooming in over seconds, sagging slightly flat as it rings for the better part of a minute, with slow waves swelling through it and a rumble underneath, all drowned in the echo and the plate. The next strike comes after it has rung out. At 0, there's none of it (a sound already in the air fades out).
-- **Glitch** brings in the sonar and the transmissions: how many hits their rings play, how often and how hard the
-  transmissions are crushed, and how often the tape tears. At 0, none of them and no tears, just the thump.
+- **Texture** (where Swing was) adds a weather to the pulse, in zones along the knob. Up to 40% it's only the cosmic wind: a soft, dark shhhh that swells in over one to three seconds and fades out over three to six, never on the beat, with its cutoff drifting slowly; higher up, two gusts overlap and breathe against each other. From 40% to 60% the wind and the bullroarer collide, one fading out as the other comes in. From 60% to about 85% it's only the bullroarer: a low whirring tone on the chord's root, swung round the room, faster and higher in the middle. It comes by the clock, not the beat, irregularly, from about every 50 seconds at 40% to every 15 or so near 85%. From 90% to 100% it's only the **cosmic gong**: an enormous, inharmonic gong in the sub-bass on the chord's root that is never struck: it swells in from nothing over a second or two, its crowded upper partials beating against each other and blooming over several more, sagging slightly flat as it rings for the better part of a minute, with slow waves swelling through it and a rumble underneath, all drowned in the echo and the plate. The next one comes after it has rung out. At 0, there's none of it (a sound already in the air fades out).
+- **Signal** (it was Glitch) is two knobs in one. From 0 to 50 it brings in the **signals**, from nothing to all of them: the
+  transmissions, shimmers, hollow resonances and sub pulses. From 50 to 100 the signals give way to the **sub-pulses** of
+  v0.1.9, again from nothing to all of them: a muffled pulse wave on the chord's root, fifth or octave, its filter closing as it
+  dies, repeated darker by the echo and the reverb. All of it goes through the Space Echo and the reverb like the pad, the bells and the bass, so the Echo and
+  Reverb pages shape it. Signal also sets how often the echo dissolves: now and then its return darkens, falls away or swells for a
+  second or three. At 0, none of it, just the thump.
 
 ### FX: Space echo
 
@@ -312,7 +318,7 @@ that their delays are in the ratio 1 : 2 : 3.
 The plate reverb has its own page now.
 
 - **Reverb** sets how much goes to the plate (and to the spring in the Space echo's modes 5 to 12).
-- **Size** sets how long the plate rings, from a room to a long hall. Every layer goes through the plate: pad, bells, bass (without its lowest octave), the kick and the other pulses, the wind. Push Reverb and Size both to the top (from 90, all the way at 100) and it becomes a nebula: a ring of minutes, a slow warble in the tail, the dry sound sinking into a wider, louder cloud.
+- **Size** sets how long the plate rings, from a room to a long hall. Every layer goes through the plate: pad, bells, bass (without its lowest octave), the signals and the wind; the kick gets only a touch of it and skips the Space echo. Push Reverb and Size both to the top (from 90, all the way at 100) and it becomes a nebula: a ring of minutes, a slow warble in the tail, the dry sound sinking into a wider, louder cloud.
 - **Damp** sets how dark the tail is.
 - **Predelay** delays the start of the reverb, up to 75 ms.
 
@@ -448,7 +454,7 @@ The defaults are Garden's; each piece has its own.
 | Pulse | Level | 0–100 | 48 |
 | Pulse | Hits | 0–100 | 50 |
 | Pulse | Texture | 0–100 | 20 |
-| Pulse | Glitch | 0–100 | 45 |
+| Pulse | Signal | 0–100 | 45 |
 | Space | Echo | 0–100 | 50 |
 | Space echo | Mode | 1–12 | 11 |
 | Space echo | Rate | 600 ms – 70 ms | per piece |

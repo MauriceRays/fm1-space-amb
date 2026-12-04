@@ -39,7 +39,7 @@ static const char *const KNOB_LABEL[NVIEWS][4] = {
     {"Level", "Density", "Tone", "Octave"},
     {"Level", "Octave", "Attack", "Fifth"},
     {"Cutoff", "Reso", "Drive", "Sweep"},
-    {"Level", "Hits", "Texture", "Glitch"},
+    {"Level", "Hits", "Texture", "Signal"},
     {"Echo", "Mode", "Rate", "Intensity"},
     {"Reverb", "Size", "Damp", "Predelay"},
     {"Root", "Tune", "MIDI out", "Lights"},
@@ -864,7 +864,7 @@ static int help_lines(int b, const char *l[HELP_LINES])
     case B_ENV: L("THE PAD"); L("LEVEL, SWELL, BRIGHT,"); L("COLOUR"); break;
     case B_ARP: L("THE BELLS"); L("LEVEL, DENSITY, TONE,"); L("OCTAVE"); break;
     case B_LFO: L("THE BASS"); L("LEVEL, OCTAVE, ATTACK, FIFTH"); L("AGAIN: ITS FILTER"); break;
-    case B_SEQ: L("THE PULSE"); L("LEVEL, HITS, TEXTURE,"); L("GLITCH"); break;
+    case B_SEQ: L("THE PULSE"); L("LEVEL, HITS, TEXTURE,"); L("SIGNAL"); break;
     case B_FX: L("THE SPACE ECHO"); L("ECHO, MODE, RATE,"); L("INTENSITY"); break;
     case B_SEL: L("THE REVERB"); L("LEVEL, SIZE, DAMP,"); L("PREDELAY"); break;
     case B_GLO: L("SETUP"); L("ROOT, TUNE, MIDI OUT, LIGHTS"); break;
