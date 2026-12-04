@@ -338,7 +338,7 @@ int main(void)
     }
 
     /* Signal is two knobs in one: off at 0 (nothing fires); to 50 the signals (rings 1 and 2: hollow resonances, transmissions); from 50
-     * to 100 the pings and the frozen particles (ring 1 only); all of it bounded */
+     * to 100 the sub-pulses (ring 1 only); all of it bounded */
     {
         static const int SV[3] = {0, 50, 100};
         int k, fired[3][3] = {{0}};
@@ -369,7 +369,7 @@ int main(void)
         }
         CHECK(fired[0][1] == 0 && fired[0][2] == 0, "Signal 0 still fired (%d, %d)", fired[0][1], fired[0][2]);
         CHECK(fired[1][1] > 0 && fired[1][2] > 0, "Signal 50: the signals did not both fire (%d, %d)", fired[1][1], fired[1][2]);
-        CHECK(fired[2][1] > 0, "Signal 100: the pings never fired");
+        CHECK(fired[2][1] > 0, "Signal 100: the sub-pulses never fired");
         CHECK(fired[2][2] == 0, "Signal 100: the transmissions fired (%d), they belong to the lower half", fired[2][2]);
         CHECK(!bad, "NaN with the signals on");
         printf("  signal: 50 -> rings %d/%d, 100 -> %d/%d blocks lit\n", fired[1][1], fired[1][2], fired[2][1], fired[2][2]);

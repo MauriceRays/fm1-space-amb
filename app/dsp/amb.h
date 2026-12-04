@@ -21,7 +21,7 @@
  *   PULSE   a dark thump on its own (HITS sets how many; it keeps everything together). SIGNAL (it was Glitch) is two knobs in
  *           one: 0..50 brings in soft FM transmissions and shimmers (swelling in, drifting in pitch, dark, nearly all echo and
  *           plate) and hollow resonances with now and then a deep sub pulse, on Euclidean patterns of 12 and 7 sixteenths:
- *           polyrhythms; 50..100 swaps them for the sonar's pings and frozen particles. There are no hats. SIGNAL sets how many fire, and how often the echo dissolves (its
+ *           polyrhythms; 50..100 swaps them for the sub-pulses of v0.1.9 (a muffled pulse wave on a chord tone). There are no hats. SIGNAL sets how many fire, and how often the echo dissolves (its
  *           return darkens, falls away or swells for a second or three). TEXTURE (where Swing was) adds a weather: a cosmic wind
  *           (dark noise that swells in over seconds and fades out over more, never on the beat), now and then
  *           a bullroarer's swung whirr, and from 90% a cosmic gong in the sub-bass. Zones along the knob.

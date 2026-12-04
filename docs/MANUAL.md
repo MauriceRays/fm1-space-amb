@@ -163,7 +163,7 @@ SPACE-AMB grows four layers from one scale and one chord.
 - The **bass** plays the chord's root, low and soft, and sometimes leans on the fifth. Like an analogue mono synth with its glide at zero, it steps from note to note (no slides) and the filter re-plucks as it does.
 - The **pulse** is just the dark thump, tuned low to the chord's root, on its own, so it keeps everything together. Its
   neighbours live under **Signal**, and none of them is struck: each swells in softly and dissolves into the echo and the plate.
-  The **pings** from v0.1.9 are still there, riding the 12-step ring: a soft sine on a chord tone, ringing a couple of seconds into the echo. Now and then, in place of a ping, a hollow resonance or a sub pulse. A **transmission** is a soft FM tone on a chord tone, its spectrum blooming and falling as it goes, its pitch wandering and
+  The **sub-pulses** from v0.1.9 are still there (Signal 50 to 100), riding the 12-step ring: a muffled pulse wave on a chord tone, its filter closing as it dies, the echo repeating it darker each time. Below 50 the ring plays hollow resonances and deep sub pulses instead. A **transmission** is a soft FM tone on a chord tone, its spectrum blooming and falling as it goes, its pitch wandering and
   its level fluttering, like a signal from a distant satellite; now and then a **shimmer**, higher and glassier. A **hollow
   resonance** is the body of something enormous struck very far away, and now and then a deep **sub pulse**. Each plays its own
   Euclidean pattern, over 12 and 7 sixteenths, so they make polyrhythms, often a little late and off the grid. The patterns slowly turn,
@@ -278,9 +278,9 @@ With Motion up, the cutoff drifts by itself.
 - **Hits** sets how many beats the thump plays, and only the thump. At 0, the kick is silent.
 - **Texture** (where Swing was) adds a weather to the pulse, in zones along the knob. Up to 40% it's only the cosmic wind: a soft, dark shhhh that swells in over one to three seconds and fades out over three to six, never on the beat, with its cutoff drifting slowly; higher up, two gusts overlap and breathe against each other. From 40% to 60% the wind and the bullroarer collide, one fading out as the other comes in. From 60% to about 85% it's only the bullroarer: a low whirring tone on the chord's root, swung round the room, faster and higher in the middle. It comes by the clock, not the beat, irregularly, from about every 50 seconds at 40% to every 15 or so near 85%. From 90% to 100% it's only the **cosmic gong**: an enormous, inharmonic gong in the sub-bass on the chord's root that is never struck: it swells in from nothing over a second or two, its crowded upper partials beating against each other and blooming over several more, sagging slightly flat as it rings for the better part of a minute, with slow waves swelling through it and a rumble underneath, all drowned in the echo and the plate. The next one comes after it has rung out. At 0, there's none of it (a sound already in the air fades out).
 - **Signal** (it was Glitch) is two knobs in one. From 0 to 50 it brings in the **signals**, from nothing to all of them: the
-  transmissions, shimmers, hollow resonances and sub pulses. From 50 to 100 the signals give way to the **pings and frozen
-  particles**, again from nothing to all of them: the soft sine pings on chord tones and the little ice-shard ticks that ring
-  into the echo and the reverb. All of it goes through the Space Echo and the reverb like the pad, the bells and the bass, so the Echo and
+  transmissions, shimmers, hollow resonances and sub pulses. From 50 to 100 the signals give way to the **sub-pulses** of
+  v0.1.9, again from nothing to all of them: a muffled pulse wave on the chord's root, fifth or octave, its filter closing as it
+  dies, repeated darker by the echo and the reverb. All of it goes through the Space Echo and the reverb like the pad, the bells and the bass, so the Echo and
   Reverb pages shape it. Signal also sets how often the echo dissolves: now and then its return darkens, falls away or swells for a
   second or three. At 0, none of it, just the thump.
 

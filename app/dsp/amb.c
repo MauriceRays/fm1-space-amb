@@ -659,17 +659,6 @@ typedef struct {
     float lpc, pl, pr, lp[4];                   /* the low-pass, the pan, and its two stages per side */
 } sig_t;
 static sig_t sg[NSG];
-/* the sonar: the pings of v0.1.9, which stay: a ping (a soft sine on a chord tone, its octave faint above, ringing for a couple of seconds) or a few frozen
- * metallic particles (inharmonic partials, high and short, like ice shards ticking). Three voices, a little low-passed. */
-#define NSON 3
-typedef struct {
-    uint8_t on;
-    float ph[3], inc[3], a[3], dk[3], pl, pr, lp[2];
-    int np;
-} son_t;
-static son_t son[NSON];
-static int son_next;
-
 #define NHL 2
 typedef struct {
     uint8_t on, sub;
@@ -1025,7 +1014,7 @@ static void drum_publish(int d)
 }
 
 /* The Signal knob is two knobs in one. From 0 to 50 it brings in the signals (the transmissions, shimmers, hollow resonances and sub
- * pulses), 0 to full; from 50 to 100 it swaps them for the pings and the frozen particles of the sonar, 0 to full. */
+ * pulses), 0 to full; from 50 to 100 it swaps them for the sub-pulses of v0.1.9 (the muffled pulse wave on a chord tone), 0 to full. */
 static int sig_zone_b(void) { return par[P_GLITCH] > 50; }
 static int sig_amt(void)                        /* how much of the zone's voices, 0..100 */
 {
@@ -1035,7 +1024,7 @@ static int sig_amt(void)                        /* how much of the zone's voices
 static void drum_home(int d)                    /* a pattern's home: the kick follows Hits, the other two follow Signal */
 {
     int amt = d == 0 ? par[P_HITS] : (d == 2 && sig_zone_b() ? 0 : sig_amt());
-    int kmax = d == 1 && !sig_zone_b() ? 3 : DRUM_KMAX[d];     /* the hollow resonances are sparser than the pings */
+    int kmax = d == 1 && !sig_zone_b() ? 3 : DRUM_KMAX[d];     /* the hollow resonances are sparser than the sub-pulses */
     drum_kb[d] = drum_k[d] = (amt * kmax + 50) / 100;
     drum_rot[d] = DRUM_ROT[d];
     drum_publish(d);
@@ -1119,42 +1108,6 @@ static void sig_fire(float vel)                  /* a transmission, or now and t
     v->slide = (frand() * 2.0f - 1.0f) * 35.0f / (tl * EN_SR);          /* up to 35 cents, either way, over its life */
 }
 
-static void sonar_fire(float vel)
-{
-    static const float PR[3] = {1.0f, 2.756f, 5.404f};          /* a struck bar's partials: metal, not a string */
-    son_t *v = &son[son_next];
-    int i, n;
-    float pan = (frand() * 2.0f - 1.0f) * 0.7f, f, t60;
-    son_next = (son_next + 1) % NSON;
-    v->on = 1;
-    v->pl = fm_cosf((pan + 1.0f) * (FM_PI / 4.0f));
-    v->pr = fm_sinf((pan + 1.0f) * (FM_PI / 4.0f));
-    if (frand() < 0.55f) {                      /* a ping */
-        n = 60 + chord_pcs[irand(chord_nt)] + 12 * irand(2);
-        f = mtof((float)n);
-        t60 = 1.6f + 0.8f * frand();
-        v->np = 2;
-        v->inc[0] = f * (1.0f / EN_SR);
-        v->inc[1] = 2.0f * f * (1.0f / EN_SR);
-        v->a[0] = 0.5f * vel;
-        v->a[1] = 0.07f * vel;
-        v->dk[0] = fm_expf(-6.9f / (t60 * EN_SR));
-        v->dk[1] = fm_expf(-6.9f / (0.5f * t60 * EN_SR));
-        v->ph[0] = v->ph[1] = 0.0f;
-    } else {                                    /* frozen particles */
-        n = 72 + chord_pcs[irand(chord_nt)] + 12 * irand(2);
-        f = mtof((float)n);
-        t60 = 0.25f + 0.35f * frand();
-        v->np = 3;
-        for (i = 0; i < 3; i++) {
-            v->inc[i] = f * PR[i] * (1.0f / EN_SR);
-            v->a[i] = (i == 0 ? 0.32f : (i == 1 ? 0.2f : 0.1f)) * vel;
-            v->dk[i] = fm_expf(-6.9f / (t60 * (1.0f - 0.25f * (float)i) * EN_SR));
-            v->ph[i] = 0.0f;
-        }
-    }
-}
-
 static void hol_fire(float vel)                  /* a hollow resonance, or one time in four a deep sub pulse */
 {
     static const float HR[4] = {1.0f, 1.504f, 2.51f, 3.77f}, HA[4] = {1.0f, 0.6f, 0.35f, 0.2f}, HT[4] = {1.8f, 1.3f, 0.9f, 0.6f};
@@ -1225,13 +1178,27 @@ static void drum_fire(int d, float vel)
         v->adec = fm_expf(-6.9f / (0.7f * EN_SR));
         break;
     }
-    case 1:                                     /* the hollow resonances have a voice of their own (hl) */
-        v->on = 0;
-        v->note = DRUM_GM[1];
-        if (sig_zone_b())
-            sonar_fire(vel);                    /* 50..100: the pings and the frozen particles */
-        else
-            hol_fire(vel);                      /* 0..50: a hollow resonance, or a sub pulse */
+    case 1:
+        if (sig_zone_b()) {                     /* 50..100: the sub-pulse of v0.1.9: a muffled pulse wave on a chord tone, its filter closing as it dies */
+            int k = irand(100), n = 48 + chord_pcs[0];
+            float pp;
+            if (k >= 55 && chord_nt >= 3)
+                n = k < 82 ? 48 + chord_pcs[2] : 60 + chord_pcs[0];     /* the fifth, now and then the octave */
+            v->note = (uint8_t)n;
+            v->inc = mtof((float)n) * (1.0f / EN_SR);
+            v->ph = 0.0f;
+            v->pw = 0.3f + 0.2f * frand();
+            v->idx = 1.0f;                      /* the filter's envelope */
+            v->adec = fm_expf(-6.9f / ((0.3f + 0.35f * frand()) * EN_SR));
+            v->fdec = fm_expf(-6.9f / (0.22f * EN_SR));
+            pp = (frand() * 2.0f - 1.0f) * 0.5f;
+            v->pl = fm_cosf((pp + 1.0f) * (FM_PI / 4.0f));
+            v->pr = fm_sinf((pp + 1.0f) * (FM_PI / 4.0f));
+        } else {                                /* 0..50: the hollow resonances have a voice of their own (hl) */
+            v->on = 0;
+            v->note = DRUM_GM[1];
+            hol_fire(vel);
+        }
         break;
     default:                                    /* so have the transmissions (sg) */
         v->on = 0;
@@ -1893,7 +1860,7 @@ static void apply(int p, int v)
     case P_BDRIVE: bdrive = (float)v * 0.01f; break;
     case P_BSWEEP: bsweep = (float)v * 0.01f; break;
     case P_TEXTURE: tex = (float)v * 0.01f; tex_weights(); break;
-    case P_GLITCH: glit = (float)v * 0.01f; drum_home(1); drum_home(2); break;     /* the sonar and the transmissions */
+    case P_GLITCH: glit = (float)v * 0.01f; drum_home(1); drum_home(2); break;     /* the sub-pulses and the transmissions */
     case P_DRIFT:
         if (drift_total > 0.0f) {                /* keep the progress, at the new pace */
             float frac = drift_left / drift_total;
@@ -1996,8 +1963,6 @@ static void quiet(void)
         sg[i].on = 0;
     for (i = 0; i < NHL; i++)
         hl[i].on = 0;
-    for (i = 0; i < NSON; i++)
-        son[i].on = 0;
     eg.left = 0;
     eg.gain = 1.0f;
     eg.dkl = 0.0f;
@@ -2085,8 +2050,6 @@ void en_init(void)
         sg[i].on = 0;
     for (i = 0; i < NHL; i++)
         hl[i].on = 0;
-    for (i = 0; i < NSON; i++)
-        son[i].on = 0;
     eg.dkl = 0.0f;
     eg.lp[0] = eg.lp[1] = 0.0f;
     eg.left = 0;
@@ -2512,39 +2475,44 @@ static void render_bells(uint32_t n)
     }
 }
 
-static void render_sonar(uint32_t n, float g)
+/* the sub-pulse: a band-limited pulse wave through a resonant low-pass (Chamberlin SVF) whose cutoff falls from ~1.1 kHz
+ * to ~130 Hz as the note dies: a muffled "bwoop", dub-chord style, which the tape echo then repeats, darker each time */
+static void render_pulse(drum_t *v, uint32_t n, float g)
 {
-    int m;
     uint32_t j;
-    for (m = 0; m < NSON; m++) {
-        son_t *v = &son[m];
-        int i, any = 0;
-        if (!v->on)
-            continue;
-        for (j = 0; j < n; j++) {
-            float x = 0.0f, y;
-            for (i = 0; i < v->np; i++) {
-                x += sine(v->ph[i]) * v->a[i];
-                v->ph[i] += v->inc[i];
-                if (v->ph[i] >= 1.0f)
-                    v->ph[i] -= 1.0f;
-                v->a[i] *= v->dk[i];
-            }
-            x *= g;
-            v->lp[0] += 0.35f * (x * v->pl - v->lp[0]);        /* the top rolled off, per side */
-            v->lp[1] += 0.35f * (x * v->pr - v->lp[1]);
-            mixl[j] += v->lp[0] * 0.55f;
-            mixr[j] += v->lp[1] * 0.55f;
-            y = x * 0.5f;
-            rsend[j] += y * 1.2f;
-            esend[j] += y * 2.6f;
-        }
-        for (i = 0; i < v->np; i++)
-            any |= v->a[i] > 0.0004f;
-        v->lp[0] = fm_flush(v->lp[0]);
-        v->lp[1] = fm_flush(v->lp[1]);
-        v->on = (uint8_t)any;
+    float ph, amp, att, env, x1, x2;
+    if (!v->on)
+        return;
+    ph = v->ph, amp = v->amp, att = v->att, env = v->idx, x1 = v->x1, x2 = v->x2;
+    for (j = 0; j < n; j++) {
+        float w, hp, f, x, p2;
+        p2 = ph + v->pw;
+        if (p2 >= 1.0f)
+            p2 -= 1.0f;
+        w = (blep_saw(ph, v->inc) - blep_saw(p2, v->inc)) * 0.5f;
+        f = 1.425e-4f * (130.0f + 1000.0f * env * env);
+        hp = w - x2 - 0.7f * x1;
+        x1 += f * hp;
+        x2 += f * x1;
+        x = x2 * amp * att * g;
+        mixl[j] += x * v->pl;
+        mixr[j] += x * v->pr;
+        rsend[j] += x * 0.5f;
+        esend[j] += x * 0.9f;
+        ph += v->inc;
+        if (ph >= 1.0f)
+            ph -= 1.0f;
+        env *= v->fdec;
+        amp *= v->adec;
+        att += (1.0f - att) * 0.01f;
     }
+    v->ph = ph;
+    v->x1 = fm_flush(x1);
+    v->x2 = fm_flush(x2);
+    v->idx = env;
+    v->amp = amp;
+    v->att = att;
+    v->on = amp > 0.0005f;
 }
 
 static void render_signal(uint32_t n, float g)   /* the transmissions and shimmers */
@@ -2682,7 +2650,7 @@ static void render_drums(uint32_t n)
         v->att = att;
         v->on = amp > 0.0005f;
     }
-    render_sonar(n, g * 0.8f);
+    render_pulse(&drum[1], n, g * 0.8f);
     render_hollow(n, g);
     render_signal(n, g);
 }
