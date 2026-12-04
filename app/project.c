@@ -127,7 +127,7 @@ static void from_old(const uint8_t *b, int np, int fmt)
         int16_t *out = i < 0 ? proj.par : proj.slot[i].par;
         recipe(i < 0 ? proj.piece : i, &r);
         memset(op, 0, sizeof op);
-        memcpy(op, sp, (size_t)(2 * np));
+        memcpy(op, sp, 2 * np);
         for (p = 0; p < P_NPARAMS; p++)
             out[p] = p < np && !changed_meaning(p, fmt) ? op[p] : r.par[p];
         if (fmt < 5 && np > P_SIZE_OLD) {
