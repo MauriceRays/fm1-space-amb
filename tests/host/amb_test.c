@@ -337,22 +337,26 @@ int main(void)
         printf("  pulse alone: peak %.3f, %ld zero crossings in 40 s\n", (double)hi, z);
     }
 
-    /* the glitch: off at 0 (it never fires), firing and bounded at 100 */
+    /* Signal is two knobs in one: off at 0 (nothing fires); to 50 the signals (rings 1 and 2: hollow resonances, transmissions); from 50
+     * to 100 the pings and the frozen particles (ring 1 only); all of it bounded */
     {
-        int k, fired0 = 0, fired1 = 0;
-        for (k = 0; k < 2; k++) {
+        static const int SV[3] = {0, 50, 100};
+        int k, fired[3][3] = {{0}};
+        for (k = 0; k < 3; k++) {
             int b2;
             en_init();
             en_set(P_PULSE, 100);
-            en_set(P_HITS, 100);
+            en_set(P_HITS, 0);
             en_set(P_EVOLVE, 100);
-            en_set(P_GLITCH, k ? 100 : 0);
+            en_set(P_GLITCH, SV[k]);
             en_play(1);
             peak = 0.0f;
-            for (b2 = 0; b2 < 60 * 44100 / 256; b2++) {
+            for (b2 = 0; b2 < 90 * 44100 / 256; b2++) {
                 en_render(buf, 256, 2048);
+                if (en_drum_glow[1] > 0.5f)
+                    fired[k][1]++;
                 if (en_drum_glow[2] > 0.5f)
-                    k ? fired1++ : fired0++;
+                    fired[k][2]++;
                 for (i = 0; i < 512; i++) {
                     float x = (float)buf[i] / 8388608.0f;
                     if (x != x)
@@ -361,12 +365,14 @@ int main(void)
                         peak = fabsf(x);
                 }
             }
-            CHECK(peak < 1.0f, "Glitch %d: peak %f", k ? 100 : 0, (double)peak);
+            CHECK(peak < 1.0f, "Signal %d: peak %f", SV[k], (double)peak);
         }
-        CHECK(fired0 == 0, "Glitch 0 still fired (%d blocks)", fired0);
-        CHECK(fired1 > 0, "Glitch 100 never fired");
-        CHECK(!bad, "NaN with the glitch on");
-        printf("  glitch: fired in %d of %d blocks at 100\n", fired1, 60 * 44100 / 256);
+        CHECK(fired[0][1] == 0 && fired[0][2] == 0, "Signal 0 still fired (%d, %d)", fired[0][1], fired[0][2]);
+        CHECK(fired[1][1] > 0 && fired[1][2] > 0, "Signal 50: the signals did not both fire (%d, %d)", fired[1][1], fired[1][2]);
+        CHECK(fired[2][1] > 0, "Signal 100: the pings never fired");
+        CHECK(fired[2][2] == 0, "Signal 100: the transmissions fired (%d), they belong to the lower half", fired[2][2]);
+        CHECK(!bad, "NaN with the signals on");
+        printf("  signal: 50 -> rings %d/%d, 100 -> %d/%d blocks lit\n", fired[1][1], fired[1][2], fired[2][1], fired[2][2]);
     }
 
     /* the dark pad: nothing above a few kHz (the pad alone, Bright at its default) */

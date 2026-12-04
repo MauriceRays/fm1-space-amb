@@ -18,10 +18,10 @@
  *           then its fifth or octave) in long notes, and it follows the pad: a new root only arrives once the old pad
  *           notes have left, and a new note is a step in pitch (no glide), the filter re-plucking, as on an analogue mono synth. ATTACK sets how the note swells in
  *           (a few ms .. several seconds), the filter opening with it.
- *   PULSE   a dark thump on its own (HITS sets how many; it keeps everything together). SIGNAL (it was Glitch) brings in
- *           soft FM transmissions and shimmers (swelling in, drifting in pitch, dark, nearly all echo and plate) and hollow
- *           resonances with now and then a deep sub pulse, on Euclidean patterns of 12 and 7 sixteenths: polyrhythms.
- *           Nothing is struck hard; there are no hats. SIGNAL sets how many fire, and how often the echo dissolves (its
+ *   PULSE   a dark thump on its own (HITS sets how many; it keeps everything together). SIGNAL (it was Glitch) is two knobs in
+ *           one: 0..50 brings in soft FM transmissions and shimmers (swelling in, drifting in pitch, dark, nearly all echo and
+ *           plate) and hollow resonances with now and then a deep sub pulse, on Euclidean patterns of 12 and 7 sixteenths:
+ *           polyrhythms; 50..100 swaps them for the sonar's pings and frozen particles. There are no hats. SIGNAL sets how many fire, and how often the echo dissolves (its
  *           return darkens, falls away or swells for a second or three). TEXTURE (where Swing was) adds a weather: a cosmic wind
  *           (dark noise that swells in over seconds and fades out over more, never on the beat), now and then
  *           a bullroarer's swung whirr, and from 90% a cosmic gong in the sub-bass. Zones along the knob.
