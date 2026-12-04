@@ -134,7 +134,7 @@ A key, a knob or another button puts the card away, and letting go does nothing 
   rings a bell.
 - On the left are the four layers' levels as they sound: pad (green), bells (blue), bass (olive)
   and pulse (dark).
-- On the right are the three pulse rings: the thump (16 steps), the sub-pulse (12) and the glitch
+- On the right are the three pulse rings: the thump (16 steps), the sonar (12) and the transmissions
   (7). The hits fade while the pulse sits a few bars out.
 - At the bottom are the page's name and seven dots, one for each page, then its four values, one
   for each knob. Each value has a dial (or, for a switch, its positions). The one you're turning
@@ -161,11 +161,11 @@ SPACE-AMB grows four layers from one scale and one chord.
   other and the melody never quite repeats. Each loop has its own shade of bell, and now and then a
   note rings with its octave.
 - The **bass** plays the chord's root, low, soft and gliding, and sometimes leans on the fifth.
-- The **pulse** is a dark thump tuned low to the chord's root, a sub-pulse and a glitch. The sub-pulse is a
-  muffled pulse wave on the chord's root, fifth or octave, its filter closing as it dies, so the echo repeats
-  it like a dub chord. The glitch is a bit-crushed tick, buzz or stutter, low-passed so it stays dark, and it
-  sometimes lands off the grid. Each plays its own Euclidean pattern, over 16, 12 and 7 sixteenths, so they
-  make polyrhythms. The patterns slowly turn, and gain or lose a hit. There are no hats.
+- The **pulse** is just the dark thump, tuned low to the chord's root, on its own, so it keeps everything together. Its
+  neighbours live under **Glitch**: a **sonar** (a soft ping on a chord tone, ringing a couple of seconds, or a few frozen
+  metallic particles like ice shards ticking) and **transmissions**, short irregular bursts of crushed noise or metal, band-passed
+  like a signal from another galaxy and almost all echo. Each plays its own Euclidean pattern, over 16, 12 and 7
+  sixteenths, so they make polyrhythms. The patterns slowly turn, and gain or lose a hit. There are no hats.
 
 Then comes the space, after Eno's chain for *Discreet Music*: a short tape echo, a long tape loop
 and a plate reverb, all dulled so that every repeat comes back darker. With **Glitch** up, the tape also
@@ -215,7 +215,7 @@ the layer's level. Turn SELECT to step through the pages in this order.
 
 ![The Garden page: TEMPO 72, EVOLVE 35, MOTION 50, DRIFT 39s](img/screen-garden.png "The Garden page")
 
-- **Tempo** goes from 30 to 120. You can also hold HOME and turn SELECT from any page.
+- **Tempo** goes from 1 to 180 (1 is a garden nearly still; house, techno and drum & bass live between about 120 and 175). You can also hold HOME and turn SELECT from any page.
 - **Evolve** sets how restless the garden is. At 0, the loops repeat exactly. Turn it up, and now
   and then a bell note changes or moves as its loop comes round, the pulse patterns turn and gain
   or lose a hit, and the layers take rests.
@@ -246,7 +246,7 @@ the layer's level. Turn SELECT to step through the pages in this order.
 
 ### LFO: Bass
 
-![The Bass page: LEVEL 45, OCTAVE 0, GLIDE 25, FIFTH 35](img/screen-bass.png "The Bass page")
+![The Bass page: LEVEL 45, OCTAVE 0, ATTACK 12ms, FIFTH 35](img/screen-bass.png "The Bass page")
 
 The bass is a small analogue mono synth, after the Moog Minitaur: a saw, a pulse a few cents above it and a sub-octave
 sine, through a four-pole ladder filter. It plays the chord's root in long notes, now and then its fifth or the octave
@@ -256,7 +256,7 @@ tune with the pad and the bells.
 
 - **Level** sets the bass's volume.
 - **Octave** puts the bass one octave down, at home, or one octave up.
-- **Glide** sets how long the bass takes to slide to its next note, from a quick step to just over a second.
+- **Attack** sets how the bass swells in, from 6 ms (a pluck) to about 6 seconds (a slow swell), and the filter opens with it. The slide to a new root is a fixed tenth of a second.
 - **Fifth** sets how often the bass leans on the fifth, halfway through a chord and now and then at a bar.
 
 Press **LFO** again for the filter page:
@@ -273,14 +273,10 @@ With Motion up, the cutoff drifts by itself.
 ![The Pulse page: LEVEL 40, HITS 35, TEXTURE 20%, GLITCH 45](img/screen-pulse.png "The Pulse page")
 
 - **Level** sets the pulse's volume, and the texture's.
-- **Hits** sets how many beats the three rings play. At 0, there's no pulse (and no stray glitches).
-- **Texture** (where Swing was) adds a weather to the pulse, and the further up you turn it the more of it
-  there is, and the more kinds. From the bottom it's rain: drops, and a soft bed of rain. A little higher comes
-  radio static and crackle. From about a quarter, a bullroarer now and then: a low whirring tone on the chord's root,
-  swung round the room, faster and higher in the middle. From about a third, a gong on the root, with its upper
-  partials blooming after the strike. At 0, there's none of it.
-- **Glitch** sets how often the glitch fires and how hard it is crushed, and how often the tape tears. At 0, no
-  glitch and no tears.
+- **Hits** sets how many beats the thump plays, and only the thump. At 0, the kick is silent.
+- **Texture** (where Swing was) adds a weather to the pulse, in zones along the knob. Up to 40% it's only the cosmic wind: a soft, dark shhhh that swells in over one to three seconds and fades out over three to six, never on the beat, with its cutoff drifting slowly; higher up, two gusts overlap and breathe against each other. From 40% to 60% the wind and the bullroarer collide, one fading out as the other comes in. From 60% to about 85% it's only the bullroarer: a low whirring tone on the chord's root, swung round the room, faster and higher in the middle. It comes by the clock, not the beat, irregularly, from about every 50 seconds at 40% to every 15 or so near 85%. From 90% to 100% it's only the **cosmic gong**: an enormous, inharmonic gong in the sub-bass on the chord's root, its crowded upper partials beating against each other and blooming in over seconds, sagging slightly flat as it rings for the better part of a minute, with slow waves swelling through it and a rumble underneath, all drowned in the echo and the plate. The next strike comes after it has rung out. At 0, there's none of it (a sound already in the air fades out).
+- **Glitch** brings in the sonar and the transmissions: how many hits their rings play, how often and how hard the
+  transmissions are crushed, and how often the tape tears. At 0, none of them and no tears, just the thump.
 
 ### FX: Space echo
 
@@ -316,7 +312,7 @@ that their delays are in the ratio 1 : 2 : 3.
 The plate reverb has its own page now.
 
 - **Reverb** sets how much goes to the plate (and to the spring in the Space echo's modes 5 to 12).
-- **Size** sets how long the plate rings, from a room to a long hall.
+- **Size** sets how long the plate rings, from a room to a long hall. Every layer goes through the plate: pad, bells, bass (without its lowest octave), the kick and the other pulses, the wind. Push Reverb and Size both to the top (from 90, all the way at 100) and it becomes a nebula: a ring of minutes, a slow warble in the tail, the dry sound sinking into a wider, louder cloud.
 - **Damp** sets how dark the tail is.
 - **Predelay** delays the start of the reverb, up to 75 ms.
 
@@ -325,7 +321,7 @@ The plate reverb has its own page now.
 ![The Setup page: ROOT D, TUNE 0, MIDI OUT On, LIGHTS On](img/screen-setup.png "The Setup page")
 
 - **Root** sets the key's root note, and the scale moves with it.
-- **Tune** fine-tunes SPACE-AMB by up to 50 cents either way.
+- **Tune** is a whammy bar, after Kevin Shields' tremolo arm. At 0 everything is exactly in tune. Turn it away from 0 and the pitch of everything (pad, bass and bells, even a bell still ringing) slides out of tune, by up to 80 cents at either end, and starts to drift, each voice a little differently. Put it back at 0 and the pitch springs home with one small overshoot and settles exactly in tune.
 - **MIDI out** turns MIDI out on or off.
 - **Lights** has three settings. With On, the keys light the scale, and the unlit buttons glow
   dimly so you can find them on the black FM-1. With Keys, only the keys light. Off turns the
@@ -433,7 +429,7 @@ The defaults are Garden's; each piece has its own.
 
 | Page | Value | Range | Garden |
 |---|---|---|---|
-| Garden | Tempo | 30–120 | 72 |
+| Garden | Tempo | 1–180 | 72 |
 | Garden | Evolve | 0–100 | 40 |
 | Garden | Motion | 0–100 | 55 |
 | Garden | Drift | 20 s – 5:00 | 25 (about 40 s) |
@@ -447,7 +443,7 @@ The defaults are Garden's; each piece has its own.
 | Bells | Octave | −2 – +2 | 0 |
 | Bass | Level | 0–100 | 52 |
 | Bass | Octave | −1 – +1 | 0 |
-| Bass | Glide | 0–100 (20 ms – 1.2 s) | 25 |
+| Bass | Attack | 0–100 (6 ms – 6 s) | 10 |
 | Bass | Fifth | 0–100 | 35 |
 | Pulse | Level | 0–100 | 48 |
 | Pulse | Hits | 0–100 | 50 |

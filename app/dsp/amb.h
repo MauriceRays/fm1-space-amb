@@ -16,14 +16,15 @@
  *   BASS    a small analogue mono synth, after the Moog Minitaur: a saw, a slightly detuned pulse and a sub through
  *           a four-pole ladder filter (cutoff, resonance, drive, a sweep envelope). It plays the chord's root (now and
  *           then its fifth or octave) in long notes, and it follows the pad: a new root only arrives once the old pad
- *           notes have left, and a glide is a fixed time in pitch, so it always lands in tune.
- *   PULSE   a dark thump, a muffled sub-pulse (a filtered pulse wave on the chord, dub-style) and a glitch
- *           (bit-crushed ticks, buzzes and stutters), each on its own Euclidean pattern (16, 12 and 7
- *           sixteenths): polyrhythms. HITS sets how many; the patterns turn and change around it. No hats.
- *           GLITCH sets how often and how hard the glitch voice fires, and how often the tape's echoes
- *           tear (a crushed, held or dropped-out repeat). TEXTURE (where Swing was) adds a weather of pulses:
- *           rain drops and a rain bed, radio static and crackle, now and then a bullroarer's swung whirr and
- *           a gong on the chord's root. The further up, the more of each, and the more kinds.
+ *           notes have left, and a glide is a fixed time in pitch, so it always lands in tune. ATTACK sets how the note swells in
+ *           (a few ms .. several seconds), the filter opening with it.
+ *   PULSE   a dark thump on its own (HITS sets how many; it keeps everything together). GLITCH brings in a sonar (a ping
+ *           or frozen metallic particles) and interstellar transmissions (band-passed crushed bursts, nearly all echo),
+ *           each on its own Euclidean pattern (12 and 7 sixteenths): polyrhythms. No hats.
+ *           GLITCH sets how many and how hard the sonar and transmissions fire, and how often the tape's echoes
+ *           tear (a crushed, held or dropped-out repeat). TEXTURE (where Swing was) adds a weather: a cosmic wind
+ *           (dark noise that swells in over seconds and fades out over more, never on the beat), now and then
+ *           a bullroarer's swung whirr, and from 90% a cosmic gong in the sub-bass. Zones along the knob.
  *
  * Over it all, the ARC: a slow tide, minutes long, between sparse (fewer bells, a darker vowel, a quieter
  * pulse, more reverb) and full; MOTION sets how far it goes. And rests: with EVOLVE, the pulse
@@ -42,7 +43,7 @@
 #define EN_SR 44100.0f
 #define EN_NLOOP 4                     /* bell tape loops */
 #define EN_LOOP_MAX 29
-#define EN_NDRUM 3                     /* pulse: thump, sub-pulse, glitch */
+#define EN_NDRUM 3                     /* pulse: thump, sonar, glitch (the transmissions) */
 #define EN_NPAD 4                      /* pad voices */
 
 /* modes: pools relative to the root (bit i: root + i semitones) */
@@ -63,8 +64,8 @@ enum {
     P_BRIGHT, P_SWELL, P_BTONE, P_MOTION,             /* tone */
     P_TUNE, P_MIDI, P_TEMPO, P_ROOT, P_MODE, P_BOCT,  /* setup, panel encoders, bell octave */
     P_PADTONE,                                        /* the pad's colour, set by the piece: Rhodes, Voices */
-    P_BASSOCT, P_GLIDE, P_FIFTH,                      /* bass: its octave, its glide, how often it leans on the fifth */
-    P_TEXTURE, P_GLITCH,                              /* pulse: texture (rain, static, bullroarer, gong; was Swing), glitch */
+    P_BASSOCT, P_BATTACK, P_FIFTH,                    /* bass: its octave, its attack (it was Glide), how often it leans on the fifth */
+    P_TEXTURE, P_GLITCH,                              /* pulse: texture (wind, bullroarer, gong; was Swing), glitch */
     P_BCUT, P_BRES, P_BDRIVE, P_BSWEEP,               /* bass filter: cutoff, resonance, drive, the envelope's sweep */
     P_RVLVL, P_RVSIZE, P_RVDAMP, P_RVPRE,             /* the plate reverb's page (SEL): level, size, damping, pre-delay */
     P_NPARAMS
@@ -83,6 +84,7 @@ void en_pool(uint32_t pool);                   /* the scale, relative to the roo
 void en_play(int on);                          /* the garden grows / rests (the tails ring on) */
 void en_next(void);                            /* the next chord: on the next bar (now while resting) */
 void en_freeze(int on);
+float en_tune_bend(void);                       /* the Tune arm's bend now, in cents */
 void en_seed(uint32_t s);                      /* stir some entropy into the generators */
 void en_panic(void);                           /* everything quiet, now */
 void en_regrow(void);                          /* a new piece: fresh loops, the home chord */

@@ -26,7 +26,7 @@ static const uint8_t VIEW_KNOB[NVIEWS][4] = {
     {P_TEMPO, P_EVOLVE, P_MOTION, P_DRIFT},
     {P_PAD, P_SWELL, P_BRIGHT, P_PADTONE},
     {P_BELLS, P_DENSITY, P_BTONE, P_BOCT},
-    {P_BASS, P_BASSOCT, P_GLIDE, P_FIFTH},
+    {P_BASS, P_BASSOCT, P_BATTACK, P_FIFTH},
     {P_BCUT, P_BRES, P_BDRIVE, P_BSWEEP},
     {P_PULSE, P_HITS, P_TEXTURE, P_GLITCH},
     {P_ECHO, P_EMODE, P_ERATE, P_EINT},
@@ -37,7 +37,7 @@ static const char *const KNOB_LABEL[NVIEWS][4] = {
     {"Tempo", "Evolve", "Motion", "Drift"},
     {"Level", "Swell", "Bright", "Colour"},
     {"Level", "Density", "Tone", "Octave"},
-    {"Level", "Octave", "Glide", "Fifth"},
+    {"Level", "Octave", "Attack", "Fifth"},
     {"Cutoff", "Reso", "Drive", "Sweep"},
     {"Level", "Hits", "Texture", "Glitch"},
     {"Echo", "Mode", "Rate", "Intensity"},
@@ -863,7 +863,7 @@ static int help_lines(int b, const char *l[HELP_LINES])
     case B_HOME: L("THE GARDEN"); L("TEMPO, EVOLVE, MOTION, DRIFT"); L("+ SELECT: TEMPO"); break;
     case B_ENV: L("THE PAD"); L("LEVEL, SWELL, BRIGHT,"); L("COLOUR"); break;
     case B_ARP: L("THE BELLS"); L("LEVEL, DENSITY, TONE,"); L("OCTAVE"); break;
-    case B_LFO: L("THE BASS"); L("LEVEL, OCTAVE, GLIDE, FIFTH"); L("AGAIN: ITS FILTER"); break;
+    case B_LFO: L("THE BASS"); L("LEVEL, OCTAVE, ATTACK, FIFTH"); L("AGAIN: ITS FILTER"); break;
     case B_SEQ: L("THE PULSE"); L("LEVEL, HITS, TEXTURE,"); L("GLITCH"); break;
     case B_FX: L("THE SPACE ECHO"); L("ECHO, MODE, RATE,"); L("INTENSITY"); break;
     case B_SEL: L("THE REVERB"); L("LEVEL, SIZE, DAMP,"); L("PREDELAY"); break;

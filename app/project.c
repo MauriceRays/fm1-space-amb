@@ -1,4 +1,3 @@
-#include <stddef.h>
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 Charles Vestal */
 /* SPACE-AMB project: one flash object (OBJ_PROJ). A project of another format, or none, gives the
@@ -95,13 +94,19 @@ typedef struct {
     uint8_t rsv[16];
 } project_v3_t;
 
-/* an older project, formats 3 (23 settings a piece) and 4 (28): the layout is the same but for the count. Carried
- * over: each piece's own settings, the Reverb page's Level and Size from the old Reverb and Size knobs; what is new, and
- * what changed its meaning (the echo's mode, rate and intensity, the texture where Swing was), from the recipe */
+/* an older project, formats 3 (23 settings a piece), 4 (28) and 5 (36): the layout is the same but for the count. Carried
+ * over: each piece's own settings, the Reverb page's Level and Size from the old Reverb and Size knobs (3 and 4); what is
+ * new, and what changed its meaning (the echo's mode, rate and intensity, the texture where Swing was, the bass's Attack
+ * where Glide was), from the recipe */
 #define V4_NPARAMS (P_GLITCH + 1)
-static int changed_meaning(int p) { return p == P_EMODE || p == P_ERATE || p == P_EINT || p == P_TEXTURE; }
+static int changed_meaning(int p, int fmt)       /* fmt: the old project's format */
+{
+    if (p == P_BATTACK)                          /* Glide's place, in every older format */
+        return 1;
+    return fmt < 5 && (p == P_EMODE || p == P_ERATE || p == P_EINT || p == P_TEXTURE);
+}
 
-static void from_old(const uint8_t *b, int np)
+static void from_old(const uint8_t *b, int np, int fmt)
 {
     slot_t r;
     int16_t op[P_NPARAMS];
@@ -122,10 +127,10 @@ static void from_old(const uint8_t *b, int np)
         int16_t *out = i < 0 ? proj.par : proj.slot[i].par;
         recipe(i < 0 ? proj.piece : i, &r);
         memset(op, 0, sizeof op);
-        memcpy(op, sp, (size_t)(2 * np));
+        memcpy(op, sp, 2 * np);
         for (p = 0; p < P_NPARAMS; p++)
-            out[p] = p < np && !changed_meaning(p) ? op[p] : r.par[p];
-        if (np > P_SIZE_OLD) {
+            out[p] = p < np && !changed_meaning(p, fmt) ? op[p] : r.par[p];
+        if (fmt < 5 && np > P_SIZE_OLD) {
             out[P_RVLVL] = op[P_REVERB_OLD];
             out[P_RVSIZE] = op[P_SIZE_OLD];
         }
@@ -147,9 +152,11 @@ int project_load(void)
     memset(&buf, 0, sizeof buf);
     n = plat_store_load(OBJ_PROJ, &buf, sizeof buf);
     if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 3u)
-        from_old(buf.raw, V3_NPARAMS);
+        from_old(buf.raw, V3_NPARAMS, 3);
     else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 4u)
-        from_old(buf.raw, V4_NPARAMS);
+        from_old(buf.raw, V4_NPARAMS, 4);
+    else if (n >= 8 && buf.now.magic == PROJ_MAGIC && buf.now.format == 5u)
+        from_old(buf.raw, P_NPARAMS, 5);
     else
         proj = buf.now;
     if (n >= 8 && project_valid())

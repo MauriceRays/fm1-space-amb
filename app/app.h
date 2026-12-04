@@ -21,7 +21,7 @@
 enum { OBJ_PROJ, OBJ_PANEL, OBJ_NOBJ };
 #define APP_STORE_MAP {0xFC000u, 0xDC000u}
 #define PROJ_MAGIC 0x314F4E45u           /* "ENO1" */
-#define PROJ_FORMAT 5u                   /* 5: the bass filter, the texture, the space echo and the reverb page (3 and 4
+#define PROJ_FORMAT 6u                   /* 6: the bass's Attack where Glide was, the texture's wind, tempo 1..180 (3, 4 and 5
                                           * are carried over, what is new from the recipes; older ones give the recipes) */
 #define NPIECES EN_NPIECES
 

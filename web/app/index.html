@@ -111,7 +111,7 @@ td.v { width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
 // ------------------------------------------------------------------ the engine's names (amb.h)
 const P = { PAD: 0, BELLS: 1, BASS: 2, PULSE: 3, DENSITY: 4, EVOLVE: 5, DRIFT: 6, HITS: 7, ECHO: 8, EMODE: 9, ERATE: 10, EINT: 11,
             BRIGHT: 12, SWELL: 13, BTONE: 14, MOTION: 15, TUNE: 16, MIDI: 17, TEMPO: 18, ROOT: 19, MODE: 20, BOCT: 21, PADTONE: 22,
-            BASSOCT: 23, GLIDE: 24, FIFTH: 25, TEXTURE: 26, GLITCH: 27,
+            BASSOCT: 23, BATTACK: 24, FIFTH: 25, TEXTURE: 26, GLITCH: 27,
             BCUT: 28, BRES: 29, BDRIVE: 30, BSWEEP: 31, RVLVL: 32, RVSIZE: 33, RVDAMP: 34, RVPRE: 35 };
 const NLOOP = 4, LOOP_MAX = 29;
 const STORE = "eno-app-1";
@@ -120,7 +120,7 @@ const GROUPS = [
   ["Garden", [[P.EVOLVE, "Evolve"], [P.MOTION, "Motion"], [P.DRIFT, "Drift"]]],
   ["Pad", [[P.PAD, "Level"], [P.SWELL, "Swell"], [P.BRIGHT, "Bright"]]],
   ["Bells", [[P.BELLS, "Level"], [P.DENSITY, "Density"], [P.BTONE, "Tone"]]],
-  ["Bass", [[P.BASS, "Level"], [P.BASSOCT, "Octave"], [P.GLIDE, "Glide"], [P.FIFTH, "Fifth"]]],
+  ["Bass", [[P.BASS, "Level"], [P.BASSOCT, "Octave"], [P.BATTACK, "Attack"], [P.FIFTH, "Fifth"]]],
   ["Bass filter", [[P.BCUT, "Cutoff"], [P.BRES, "Reso"], [P.BDRIVE, "Drive"], [P.BSWEEP, "Sweep"]]],
   ["Pulse", [[P.PULSE, "Level"], [P.HITS, "Hits"], [P.TEXTURE, "Texture"], [P.GLITCH, "Glitch"]]],
   ["Space echo", [[P.ECHO, "Echo"], [P.EMODE, "Mode"], [P.ERATE, "Rate"], [P.EINT, "Intensity"]]],
@@ -130,10 +130,10 @@ const TIP = { [P.DENSITY]: "notes per bell loop", [P.EVOLVE]: "how often things 
               [P.HITS]: "pulse hits", [P.ECHO]: "the tape echo's volume", [P.EMODE]: "RE-201 mode 1-12: which heads, which with spring",
               [P.ERATE]: "tape speed: fast is short and bright", [P.EINT]: "feedback: howls past 70",
               [P.BCUT]: "bass filter cutoff", [P.BRES]: "bass filter resonance", [P.BDRIVE]: "bass drive", [P.BSWEEP]: "how far the filter opens on each note",
-              [P.RVLVL]: "plate reverb level", [P.RVSIZE]: "plate decay", [P.RVDAMP]: "plate damping (dark)", [P.RVPRE]: "plate pre-delay", [P.BRIGHT]: "pad filter", [P.SWELL]: "breath length",
+              [P.RVLVL]: "plate reverb level", [P.RVSIZE]: "plate decay (100 with the level: a nebula)", [P.RVDAMP]: "plate damping (dark)", [P.RVPRE]: "plate pre-delay", [P.BRIGHT]: "pad filter", [P.SWELL]: "breath length",
               [P.BTONE]: "round to metallic", [P.MOTION]: "how far it drifts and swells", [P.BASSOCT]: "the bass an octave down or up",
-              [P.GLIDE]: "how slowly the bass slides to its note", [P.FIFTH]: "how often the bass leans on the fifth",
-              [P.TEXTURE]: "rain, static, bullroarer, gong", [P.GLITCH]: "how often the glitch fires, and how often the tape tears" };
+              [P.BATTACK]: "how slowly the bass swells in", [P.FIFTH]: "how often the bass leans on the fifth",
+              [P.TEXTURE]: "cosmic wind, bullroarer, gong", [P.GLITCH]: "sonar and transmissions, and how often the tape tears" };
 const $ = (id) => document.getElementById(id);
 // names in words, as the FM-1's screen reader says them (ui.c CHORD_Q, firmware/words.tsv)
 const SPOKEN_NOTE = { "C#": "C sharp", "Eb": "E flat", "F#": "F sharp", "Ab": "A flat", "Bb": "B flat" };

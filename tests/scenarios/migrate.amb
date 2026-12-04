@@ -9,7 +9,8 @@ wait 300
 expect piece 4
 expect par0 33
 expect par23 0
-expect par24 10
+# the bass's Attack (where Glide was) comes from the recipe: Night Bus 0
+expect par24 0
 expect par25 45
 expect par26 30
 expect par27 70
