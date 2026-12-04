@@ -318,7 +318,7 @@ that their delays are in the ratio 1 : 2 : 3.
 The plate reverb has its own page now.
 
 - **Reverb** sets how much goes to the plate (and to the spring in the Space echo's modes 5 to 12).
-- **Size** sets how long the plate rings, from a room to a long hall. Every layer goes through the plate: pad, bells, bass (without its lowest octave), the kick and the other pulses, the wind. Push Reverb and Size both to the top (from 90, all the way at 100) and it becomes a nebula: a ring of minutes, a slow warble in the tail, the dry sound sinking into a wider, louder cloud.
+- **Size** sets how long the plate rings, from a room to a long hall. Every layer goes through the plate: pad, bells, bass (without its lowest octave), the signals and the wind; the kick gets only a touch of it and skips the Space echo. Push Reverb and Size both to the top (from 90, all the way at 100) and it becomes a nebula: a ring of minutes, a slow warble in the tail, the dry sound sinking into a wider, louder cloud.
 - **Damp** sets how dark the tail is.
 - **Predelay** delays the start of the reverb, up to 75 ms.
 
