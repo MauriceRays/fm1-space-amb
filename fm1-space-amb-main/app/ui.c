@@ -220,8 +220,6 @@ static void knob_set(int k, int v)
     if (k < P_NPARAMS) {
         proj.par[k] = (int16_t)v;
         en_set(k, v);
-        if (k == P_TUNE)
-            en_tune_ref();                       /* an A to hear it by, while the knob turns */
     } else if (k == K_LEDS) {
         proj.leds = (uint8_t)v;
     }
