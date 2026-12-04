@@ -116,8 +116,8 @@ A key, a knob or another button puts the card away, and letting go does nothing 
 
 ## 4. The screen
 
-![The screen on the Garden page: Garden, D Dorian, tempo 72; the ring with the chord Dm7 in the middle, the four level bars on the left, the pulse rings on the right; TEMPO 72, EVOLVE 35, MOTION 50, DRIFT 39s](img/screen-garden.png "The Garden page (HOME)")
-![The screen on the Pad page of the piece Voices: F Aeolian, tempo 56, the chord Fm7; LEVEL 85, SWELL 70, BRIGHT 67, COLOUR Voices](img/screen-voices.png "Voices, a piece with only the sung pad and a bass")
+![The screen on the Garden page: Garden, D Dorian, tempo 72; the ring with the chord Dm7 in the middle, the four level bars on the left, the pulse rings on the right; TEMPO 72, EVOLVE 40, MOTION 55, DRIFT 39s](img/screen-garden.png "The Garden page (HOME)")
+![The screen on the Pad page of the piece Voices: F Aeolian, tempo 56, the chord Fm7; LEVEL 85, SWELL 70, BRIGHT 34, COLOUR Voices](img/screen-voices.png "Voices, a piece with only the sung pad and a bass")
 
 - The top line shows the piece, its root and its mode. On the right are a slow beat light (a play
   triangle while resting), the tempo (EXT when it follows MIDI clock), a dot when there are unsaved
@@ -215,7 +215,7 @@ the layer's level. Turn SELECT to step through the pages in this order.
 
 ### HOME: Garden
 
-![The Garden page: TEMPO 72, EVOLVE 35, MOTION 50, DRIFT 39s](img/screen-garden.png "The Garden page")
+![The Garden page: TEMPO 72, EVOLVE 40, MOTION 55, DRIFT 39s](img/screen-garden.png "The Garden page")
 
 - **Tempo** goes from 1 to 180 (1 is a garden nearly still; house, techno and drum & bass live between about 120 and 175). You can also hold HOME and turn SELECT from any page.
 - **Evolve** sets how restless the garden is. At 0, the loops repeat exactly. Turn it up, and now
@@ -228,7 +228,7 @@ the layer's level. Turn SELECT to step through the pages in this order.
 
 ### ENV: Pad
 
-![The Pad page: LEVEL 60, SWELL 60, BRIGHT 40, COLOUR Rhodes](img/screen-pad.png "The Pad page")
+![The Pad page: LEVEL 60, SWELL 65, BRIGHT 18, COLOUR Rhodes](img/screen-pad.png "The Pad page")
 
 - **Level** sets the pad's volume.
 - **Swell** sets how long the voices breathe, from a few seconds to about half a minute.
@@ -238,7 +238,7 @@ the layer's level. Turn SELECT to step through the pages in this order.
 
 ### ARP: Bells
 
-![The Bells page: LEVEL 65, DENSITY 40, TONE 50, OCTAVE 0](img/screen-bells.png "The Bells page")
+![The Bells page: LEVEL 55, DENSITY 38, TONE 20, OCTAVE 0](img/screen-bells.png "The Bells page")
 
 - **Level** sets the bells' volume.
 - **Density** sets how many notes each loop holds, from none at 0 to five at the top. You'll hear
@@ -248,7 +248,7 @@ the layer's level. Turn SELECT to step through the pages in this order.
 
 ### LFO: Bass
 
-![The Bass page: LEVEL 45, OCTAVE 0, ATTACK 12ms, FIFTH 35](img/screen-bass.png "The Bass page")
+![The Bass page: LEVEL 52, OCTAVE 0, ATTACK 12ms, FIFTH 35](img/screen-bass.png "The Bass page")
 
 The bass is a small analogue mono synth, after the Moog Minitaur: a saw, a pulse a few cents above it and a sub-octave
 sine, through a four-pole ladder filter. It plays the chord's root in long notes, now and then its fifth or the octave
@@ -272,7 +272,7 @@ With Motion up, the cutoff drifts by itself.
 
 ### SEQ: Pulse
 
-![The Pulse page: LEVEL 40, HITS 35, TEXTURE 20%, SIGNAL 45](img/screen-pulse.png "The Pulse page")
+![The Pulse page: LEVEL 48, HITS 50, TEXTURE 20%, SIGNAL 45](img/screen-pulse.png "The Pulse page")
 
 - **Level** sets the pulse's volume, and the texture's.
 - **Hits** sets how many beats the thump plays, and only the thump. At 0, the kick is silent.
