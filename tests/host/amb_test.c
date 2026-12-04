@@ -556,7 +556,48 @@ int main(void)
                (double)home);
     }
 
-    /* the pulse page: Glitch at 0 leaves the kick alone; with it up the other voices sound, bounded */
+    /* the cosmic gong (Texture 95, the default Pulse level of 40): it sounds within 15 s, soft (no sudden step) and bounded */
+    {
+        int b2;
+        float pk = 0.0f, prev = 0.0f, maxstep = 0.0f, top = 0.0f, first = -1.0f;
+        en_init();
+        en_freeze(0);
+        en_set(P_PAD, 0);
+        en_set(P_BELLS, 0);
+        en_set(P_BASS, 0);
+        en_set(P_PULSE, 40);
+        en_set(P_HITS, 0);
+        en_set(P_GLITCH, 0);
+        en_set(P_TEXTURE, 95);
+        en_play(1);
+        run(0.5f);
+        for (b2 = 0; b2 < 250; b2++) {            /* 0.1 s windows: the gong is far lower than a block is long */
+            double e = 0.0;
+            int k2;
+            for (k2 = 0; k2 < 17; k2++) {
+                en_render(buf, 256, 2048);
+                for (i = 0; i < 512; i++) {
+                    float v = (float)buf[i] / 8388608.0f;
+                    if (v != v)
+                        bad++;
+                    pk = fmaxf(pk, fabsf(v));
+                    e += (double)v * (double)v;
+                }
+            }
+            e = sqrt(e / (17.0 * 512.0));
+            if ((float)e > 0.002f && first < 0.0f)
+                first = (float)b2 * 0.1f;
+            maxstep = fmaxf(maxstep, fabsf((float)e - prev));
+            top = fmaxf(top, (float)e);
+            prev = (float)e;
+        }
+        CHECK(first >= 0.0f && first < 15.0f, "the cosmic gong did not sound within 15 s (first %f)", (double)first);
+        CHECK(pk > 0.02f && pk < 1.0f, "gong peak %f", (double)pk);
+        CHECK(maxstep < 0.35f * top, "the gong steps (%f of %f per 0.1 s)", (double)maxstep, (double)top);
+        printf("  cosmic gong at Pulse 40: first sound at %.1f s, peak %.3f\n", (double)first, (double)pk);
+    }
+
+    /* the pulse page: Signal at 0 leaves the kick alone; with it up the signals sound, bounded */
     {
         int k, b2;
         float pk[2];
@@ -586,10 +627,10 @@ int main(void)
                 }
             }
         }
-        CHECK(pk[0] < 0.002f, "Hits 0, Glitch 0 is not silent (%f)", (double)pk[0]);
-        CHECK(pk[1] > 0.02f && pk[1] < 1.0f, "Glitch 100 alone: peak %f", (double)pk[1]);
-        CHECK(!bad, "NaN in the glitch or the sonar");
-        printf("  glitch+sonar 100 alone: peak %.3f\n", (double)pk[1]);
+        CHECK(pk[0] < 0.002f, "Hits 0, Signal 0 is not silent (%f)", (double)pk[0]);
+        CHECK(pk[1] > 0.01f && pk[1] < 1.0f, "Signal 100 alone: peak %f", (double)pk[1]);
+        CHECK(!bad, "NaN in the signals");
+        printf("  signal 100 alone: peak %.3f\n", (double)pk[1]);
     }
 
     /* the wind: swells in and out over seconds (no sudden steps), dark, and silent once Texture is back at 0 */

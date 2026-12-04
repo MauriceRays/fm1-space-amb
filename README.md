@@ -10,12 +10,11 @@ SPACE-AMB is a dark-edit fork of [AMB-1](https://github.com/charlesvestal/fm1-am
 ## What's different from AMB-1
 
 - **Bass:** a Minitaur-style mono synth (saw, detuned pulse and sub sine through a four-pole ladder filter) that
-  stays in tune with the pad and bells, follows chord changes and glides to each root. Press LFO twice for the
+  stays in tune with the pad and bells, follows chord changes and steps to each new note like an analogue mono synth with its glide at zero (no slides), the filter re-plucking on each. Press LFO twice for the
   **Bass filter** page: Cutoff, Reso, Drive, Sweep.
 - **Pulse texture:** Swing is replaced by **Texture**: a cosmic wind that breathes, then a bullroarer and a gong
   on the chord's root, more of each the further you turn it. Texture crossfades: wind alone to 40%, wind and bullroarer colliding from 40 to 60%, bullroarer alone from 60 to 85%, and from 90% only the cosmic gong. The bullroarer comes by the clock, often but never predictably.
-- **Pulse split:** Hits plays the kick alone. Glitch now carries the sonar (pings and frozen metallic particles) and the
-  interstellar transmissions (band-passed bursts, nearly all echo).
+- **Pulse split:** Hits plays the kick alone. **Signal** (it was Glitch) now carries soft FM transmissions and shimmers, hollow resonances and deep sub pulses, none of them struck, all swimming in the echo and the plate.
 - **Tune arm:** Tune is a whammy bar: away from 0 everything slides out of tune and drifts; back at 0 it springs home.
 - **Space echo:** the echo is now a Roland RE-201 model: a tape loop with three heads and a spring reverb. **Mode**
   is the 12-position selector (heads 1, 2, 3, 2+3, and with the spring: 1, 2, 3, 1+2, 1+3, 2+3, 1+2+3, spring only),

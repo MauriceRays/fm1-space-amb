@@ -97,8 +97,8 @@ notes out, put them back, and let it grow.</p>
 <ul class="garden">
   <li>The <b>pad</b> is four breathing voices, a Rhodes or sung voices. Each one swells and fades on its own cycle, so the chord forms and dissolves, and now and then it drifts to another chord in the scale.</li>
   <li>Soft FM <b>bells</b> play from four tape loops 13, 17, 23 and 29 beats long. The loops slide against each other, so the melody never quite repeats.</li>
-  <li>The <b>bass</b> plays the chord's root, low and gliding.</li>
-  <li>The <b>pulse</b> is a dark thump, a muffled sub-pulse and a glitch on Euclidean patterns of 16, 12 and 7 steps.</li>
+  <li>The <b>bass</b> plays the chord's root, low, stepping from note to note like an analogue mono.</li>
+  <li>The <b>pulse</b> is a dark thump on its own; <b>Signal</b> adds soft FM transmissions, shimmers and hollow resonances on Euclidean patterns of 12 and 7 steps.</li>
   <li>The <b>space</b> is a tape echo, a long tape loop and a plate reverb, and it's most of what you hear. Press REC to freeze the chord and let the reverb ring on forever.</li>
 </ul>
 <p>Choose from eight pieces, and each one remembers how you left it. The keys are the scale: press one to take

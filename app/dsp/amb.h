@@ -16,13 +16,13 @@
  *   BASS    a small analogue mono synth, after the Moog Minitaur: a saw, a slightly detuned pulse and a sub through
  *           a four-pole ladder filter (cutoff, resonance, drive, a sweep envelope). It plays the chord's root (now and
  *           then its fifth or octave) in long notes, and it follows the pad: a new root only arrives once the old pad
- *           notes have left, and a glide is a fixed time in pitch, so it always lands in tune. ATTACK sets how the note swells in
+ *           notes have left, and a new note is a step in pitch (no glide), the filter re-plucking, as on an analogue mono synth. ATTACK sets how the note swells in
  *           (a few ms .. several seconds), the filter opening with it.
- *   PULSE   a dark thump on its own (HITS sets how many; it keeps everything together). GLITCH brings in a sonar (a ping
- *           or frozen metallic particles) and interstellar transmissions (band-passed crushed bursts, nearly all echo),
- *           each on its own Euclidean pattern (12 and 7 sixteenths): polyrhythms. No hats.
- *           GLITCH sets how many and how hard the sonar and transmissions fire, and how often the tape's echoes
- *           tear (a crushed, held or dropped-out repeat). TEXTURE (where Swing was) adds a weather: a cosmic wind
+ *   PULSE   a dark thump on its own (HITS sets how many; it keeps everything together). SIGNAL (it was Glitch) brings in
+ *           soft FM transmissions and shimmers (swelling in, drifting in pitch, dark, nearly all echo and plate) and hollow
+ *           resonances with now and then a deep sub pulse, on Euclidean patterns of 12 and 7 sixteenths: polyrhythms.
+ *           Nothing is struck hard; there are no hats. SIGNAL sets how many fire, and how often the echo dissolves (its
+ *           return darkens, falls away or swells for a second or three). TEXTURE (where Swing was) adds a weather: a cosmic wind
  *           (dark noise that swells in over seconds and fades out over more, never on the beat), now and then
  *           a bullroarer's swung whirr, and from 90% a cosmic gong in the sub-bass. Zones along the knob.
  *
@@ -43,7 +43,7 @@
 #define EN_SR 44100.0f
 #define EN_NLOOP 4                     /* bell tape loops */
 #define EN_LOOP_MAX 29
-#define EN_NDRUM 3                     /* pulse: thump, sonar, glitch (the transmissions) */
+#define EN_NDRUM 3                     /* pulse: thump, hollow resonance, transmission (the last two are Signal's) */
 #define EN_NPAD 4                      /* pad voices */
 
 /* modes: pools relative to the root (bit i: root + i semitones) */
@@ -65,7 +65,7 @@ enum {
     P_TUNE, P_MIDI, P_TEMPO, P_ROOT, P_MODE, P_BOCT,  /* setup, panel encoders, bell octave */
     P_PADTONE,                                        /* the pad's colour, set by the piece: Rhodes, Voices */
     P_BASSOCT, P_BATTACK, P_FIFTH,                    /* bass: its octave, its attack (it was Glide), how often it leans on the fifth */
-    P_TEXTURE, P_GLITCH,                              /* pulse: texture (wind, bullroarer, gong; was Swing), glitch */
+    P_TEXTURE, P_GLITCH,                              /* pulse: texture (wind, bullroarer, gong; was Swing), signal (was Glitch) */
     P_BCUT, P_BRES, P_BDRIVE, P_BSWEEP,               /* bass filter: cutoff, resonance, drive, the envelope's sweep */
     P_RVLVL, P_RVSIZE, P_RVDAMP, P_RVPRE,             /* the plate reverb's page (SEL): level, size, damping, pre-delay */
     P_NPARAMS
